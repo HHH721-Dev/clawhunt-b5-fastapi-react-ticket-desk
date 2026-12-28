@@ -11,6 +11,7 @@ import {
 } from './api.js'
 
 const PAGE_SIZE = 10
+const SEARCH_DEBOUNCE_MS = 300
 const STATUS_LABEL = { open: '待处理', in_progress: '处理中', resolved: '已解决' }
 const PRIORITY_LABEL = { low: '低', medium: '中', high: '高' }
 
@@ -18,21 +19,28 @@ export default function App() {
   const [tickets, setTickets] = useState([])
   const [total, setTotal] = useState(0)
   const [pages, setPages] = useState(0)
-  const [pageIndex, setPageIndex] = useState(0)
+  const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
   const [priority, setPriority] = useState('')
   const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
   const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [reloadTick, setReloadTick] = useState(0)
 
   const [detail, setDetail] = useState(null)
   const [comments, setComments] = useState([])
   const [commentAuthor, setCommentAuthor] = useState('')
   const [commentBody, setCommentBody] = useState('')
+  const [conflict, setConflict] = useState(null)
+  const [actionError, setActionError] = useState(null)
 
   const [showCreate, setShowCreate] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [newDescription, setNewDescription] = useState('')
   const [newPriority, setNewPriority] = useState('medium')
+  const [formError, setFormError] = useState(null)
 
   useEffect(() => {
     fetchStats()
@@ -41,26 +49,66 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    let cancelled = false
-    fetchTickets({ status, priority, search, pageIndex, pageSize: PAGE_SIZE })
+    const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let alive = true
+    setLoading(true)
+    fetchTickets({
+      status,
+      priority,
+      q: debouncedSearch,
+      page,
+      pageSize: PAGE_SIZE,
+      sort: 'created_desc',
+      signal: controller.signal,
+    })
       .then((data) => {
-        if (cancelled) return
-        setTickets(data.tickets || [])
+        if (!alive) return
+        setTickets(data.items || [])
         setTotal(data.total || 0)
         setPages(data.pages || 0)
+        setError(null)
+        setLoading(false)
       })
-      .catch(() => {
-        if (cancelled) return
-        setTickets([])
-        setTotal(0)
-        setPages(0)
+      .catch((err) => {
+        if (!alive || err.name === 'AbortError') return
+        setError(err.message || '请求失败')
+        setLoading(false)
       })
     return () => {
-      cancelled = true
+      alive = false
+      controller.abort()
     }
-  }, [status, priority, search, pageIndex])
+  }, [status, priority, debouncedSearch, page, reloadTick])
+
+  function refreshStats() {
+    fetchStats()
+      .then(setStats)
+      .catch(() => {})
+  }
+
+  function changeStatusFilter(value) {
+    setStatus(value)
+    setPage(1)
+  }
+
+  function changePriorityFilter(value) {
+    setPriority(value)
+    setPage(1)
+  }
+
+  function changeSearch(value) {
+    setSearch(value)
+    setPage(1)
+  }
 
   async function openTicket(row) {
+    setConflict(null)
+    setActionError(null)
     try {
       const [ticket, commentList] = await Promise.all([
         fetchTicket(row.id),
@@ -69,41 +117,55 @@ export default function App() {
       setDetail(ticket)
       setComments(commentList.items || [])
     } catch (err) {
-      setDetail(row)
-      setComments([])
+      setActionError(err.message || '加载详情失败')
     }
   }
 
   async function handleSave() {
     if (!detail) return
+    setActionError(null)
     try {
       const updated = await updateTicket(detail.id, {
         status: detail.status,
         priority: detail.priority,
+        version: detail.version,
       })
       setDetail(updated)
+      setConflict(null)
       setTickets((rows) => rows.map((row) => (row.id === updated.id ? updated : row)))
-      fetchStats()
-        .then(setStats)
-        .catch(() => {})
+      refreshStats()
     } catch (err) {
-      // 老版本前端：保存失败被吞掉
+      if (err.status === 409 && err.body && err.body.current) {
+        const current = err.body.current
+        setDetail(current)
+        setConflict('版本冲突：工单已被其他人修改，已刷新为最新内容。')
+        setTickets((rows) => rows.map((row) => (row.id === current.id ? current : row)))
+        refreshStats()
+      } else {
+        setActionError(err.message || '保存失败')
+      }
     }
   }
 
   async function handleAddComment() {
     if (!detail) return
+    setActionError(null)
     try {
-      await addComment(detail.id, { author: commentAuthor, text: commentBody })
+      const created = await addComment(detail.id, {
+        author: commentAuthor,
+        body: commentBody,
+      })
+      setComments((list) => [...list, created])
       setCommentAuthor('')
       setCommentBody('')
     } catch (err) {
-      // 老版本前端：评论失败被吞掉
+      setActionError(err.message || '评论失败')
     }
   }
 
   async function handleCreate(event) {
     event.preventDefault()
+    setFormError(null)
     try {
       await createTicket({
         title: newTitle,
@@ -114,8 +176,11 @@ export default function App() {
       setNewTitle('')
       setNewDescription('')
       setNewPriority('medium')
+      setPage(1)
+      setReloadTick((value) => value + 1)
+      refreshStats()
     } catch (err) {
-      // 老版本前端：创建失败被吞掉
+      setFormError(err.message || '创建失败')
     }
   }
 
@@ -156,12 +221,12 @@ export default function App() {
           data-testid="search-input"
           placeholder="搜索标题或描述"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => changeSearch(event.target.value)}
         />
         <select
           data-testid="status-filter"
           value={status}
-          onChange={(event) => setStatus(event.target.value)}
+          onChange={(event) => changeStatusFilter(event.target.value)}
         >
           <option value="">全部状态</option>
           <option value="open">待处理</option>
@@ -171,7 +236,7 @@ export default function App() {
         <select
           data-testid="priority-filter"
           value={priority}
-          onChange={(event) => setPriority(event.target.value)}
+          onChange={(event) => changePriorityFilter(event.target.value)}
         >
           <option value="">全部优先级</option>
           <option value="high">高</option>
@@ -184,6 +249,19 @@ export default function App() {
       </section>
 
       <main className="list-wrap">
+        {error && (
+          <div className="error-banner" data-testid="error-banner">
+            加载失败：{error}
+            <button
+              type="button"
+              data-testid="retry-button"
+              onClick={() => setReloadTick((value) => value + 1)}
+            >
+              重试
+            </button>
+          </div>
+        )}
+
         <div data-testid="ticket-list" className="ticket-list">
           {tickets.map((ticket) => (
             <button
@@ -210,9 +288,9 @@ export default function App() {
           ))}
         </div>
 
-        {tickets.length === 0 && (
+        {!loading && !error && total === 0 && (
           <div data-testid="empty-state" className="empty">
-            暂无工单
+            没有匹配的工单
           </div>
         )}
 
@@ -220,19 +298,19 @@ export default function App() {
           <button
             type="button"
             data-testid="prev-page"
-            disabled={pageIndex <= 0}
-            onClick={() => setPageIndex((value) => Math.max(0, value - 1))}
+            disabled={page <= 1}
+            onClick={() => setPage((value) => Math.max(1, value - 1))}
           >
             上一页
           </button>
           <span data-testid="page-info">
-            第 {pageIndex + 1} / {Math.max(pages, 1)} 页
+            第 {page} / {Math.max(pages, 1)} 页
           </span>
           <button
             type="button"
             data-testid="next-page"
-            disabled={pageIndex + 1 >= pages}
-            onClick={() => setPageIndex((value) => value + 1)}
+            disabled={page >= Math.max(pages, 1)}
+            onClick={() => setPage((value) => value + 1)}
           >
             下一页
           </button>
@@ -252,6 +330,16 @@ export default function App() {
             onClick={(event) => event.stopPropagation()}
           >
             <h2 data-testid="detail-title">{detail.title}</h2>
+            {conflict && (
+              <div className="conflict-banner" data-testid="conflict-banner">
+                {conflict}
+              </div>
+            )}
+            {actionError && (
+              <div className="error-banner" data-testid="detail-error">
+                {actionError}
+              </div>
+            )}
             <p data-testid="detail-description">{detail.description}</p>
             <label>
               状态
@@ -336,6 +424,11 @@ export default function App() {
               <option value="medium">中</option>
               <option value="high">高</option>
             </select>
+            {formError && (
+              <div className="error-banner" data-testid="form-error">
+                {formError}
+              </div>
+            )}
             <button type="submit" className="primary" data-testid="submit-ticket">
               创建
             </button>

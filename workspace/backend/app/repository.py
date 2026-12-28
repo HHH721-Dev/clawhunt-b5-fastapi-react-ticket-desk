@@ -3,12 +3,40 @@ import math
 from .db import get_conn, now_iso
 from .models import CommentCreate, TicketCreate, TicketUpdate
 
+SORT_CLAUSES = {
+    "created_desc": "created_at DESC, id DESC",
+    "priority_desc": (
+        "CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END ASC, "
+        "created_at DESC, id DESC"
+    ),
+    "updated_desc": "updated_at DESC, id DESC",
+}
+
+
+class VersionConflict(Exception):
+    def __init__(self, current: dict):
+        super().__init__("version conflict")
+        self.current = current
+
 
 def _ticket_dict(row) -> dict:
     return dict(row)
 
 
-def list_tickets(*, status=None, priority=None, page=1, page_size=10):
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def list_tickets(
+    *,
+    status=None,
+    priority=None,
+    assignee=None,
+    q=None,
+    page=1,
+    page_size=10,
+    sort="created_desc",
+):
     where = []
     params: list = []
     if status:
@@ -17,12 +45,21 @@ def list_tickets(*, status=None, priority=None, page=1, page_size=10):
     if priority:
         where.append("priority = ?")
         params.append(priority)
+    if assignee:
+        where.append("assignee = ?")
+        params.append(assignee)
+    term = (q or "").strip()
+    if term:
+        pattern = f"%{_escape_like(term)}%"
+        where.append("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
+        params.extend([pattern, pattern])
     clause = (" WHERE " + " AND ".join(where)) if where else ""
+    order = SORT_CLAUSES.get(sort, SORT_CLAUSES["created_desc"])
     conn = get_conn()
     try:
         total = conn.execute(f"SELECT COUNT(*) FROM tickets{clause}", params).fetchone()[0]
         rows = conn.execute(
-            f"SELECT * FROM tickets{clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+            f"SELECT * FROM tickets{clause} ORDER BY {order} LIMIT ? OFFSET ?",
             params + [page_size, (page - 1) * page_size],
         ).fetchall()
     finally:
@@ -68,18 +105,23 @@ def create_ticket(payload: TicketCreate) -> dict:
 def update_ticket(ticket_id: int, payload: TicketUpdate):
     conn = get_conn()
     try:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
         if row is None:
+            conn.rollback()
             return None
         data = dict(row)
-        updates = payload.model_dump(exclude_unset=True)
+        if payload.version != data["version"]:
+            conn.rollback()
+            raise VersionConflict(data)
+        updates = payload.model_dump(exclude_unset=True, exclude={"version"})
         for key in ("title", "description", "status", "priority", "assignee"):
             if key in updates and updates[key] is not None:
                 data[key] = updates[key]
         now = now_iso()
-        conn.execute(
+        cur = conn.execute(
             "UPDATE tickets SET title = ?, description = ?, status = ?, priority = ?, assignee = ?, "
-            "version = ?, updated_at = ? WHERE id = ?",
+            "version = ?, updated_at = ? WHERE id = ? AND version = ?",
             (
                 data["title"],
                 data["description"],
@@ -89,8 +131,13 @@ def update_ticket(ticket_id: int, payload: TicketUpdate):
                 data["version"] + 1,
                 now,
                 ticket_id,
+                data["version"],
             ),
         )
+        if cur.rowcount != 1:
+            conn.rollback()
+            fresh = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+            raise VersionConflict(dict(fresh))
         conn.commit()
         row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
     finally:

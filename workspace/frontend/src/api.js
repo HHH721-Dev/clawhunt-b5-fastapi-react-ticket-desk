@@ -17,14 +17,15 @@ async function request(path, options = {}) {
 }
 
 export function fetchTickets(params) {
-  // 老版本前端留下的写法：参数名和页码都和后端对不上
   const qs = new URLSearchParams()
-  if (params.status) qs.set('status_filter', params.status)
-  if (params.priority) qs.set('priority_filter', params.priority)
-  if (params.search) qs.set('keyword', params.search)
-  qs.set('page', String(params.pageIndex))
+  if (params.status) qs.set('status', params.status)
+  if (params.priority) qs.set('priority', params.priority)
+  if (params.assignee) qs.set('assignee', params.assignee)
+  if (params.q) qs.set('q', params.q)
+  qs.set('page', String(params.page || 1))
   qs.set('page_size', String(params.pageSize))
-  return request(`/tickets?${qs.toString()}`)
+  if (params.sort) qs.set('sort', params.sort)
+  return request(`/tickets?${qs.toString()}`, { signal: params.signal })
 }
 
 export function fetchStats() {
@@ -40,8 +41,7 @@ export function createTicket(payload) {
 }
 
 export function updateTicket(id, payload) {
-  // 老版本前端：PUT + 不带 version
-  return request(`/tickets/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+  return request(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
 }
 
 export function fetchComments(id) {
@@ -49,6 +49,5 @@ export function fetchComments(id) {
 }
 
 export function addComment(id, payload) {
-  // 老版本前端：提交字段叫 text，后端要的是 body
   return request(`/tickets/${id}/comments`, { method: 'POST', body: JSON.stringify(payload) })
 }

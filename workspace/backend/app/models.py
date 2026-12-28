@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
 
 Status = Literal["open", "in_progress", "resolved"]
 Priority = Literal["low", "medium", "high"]
+Sort = Literal["created_desc", "priority_desc", "updated_desc"]
 
 
 class TicketOut(BaseModel):

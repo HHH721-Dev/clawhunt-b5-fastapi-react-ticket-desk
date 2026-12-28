@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import repository
@@ -13,6 +13,7 @@ from .models import (
     CommentListOut,
     CommentOut,
     Priority,
+    Sort,
     StatsOut,
     Status,
     TicketCreate,
@@ -43,11 +44,20 @@ def health():
 def list_tickets(
     status: Status | None = None,
     priority: Priority | None = None,
+    assignee: str | None = None,
+    q: str | None = None,
+    sort: Sort = "created_desc",
     page: int = Query(1, ge=1),
     page_size: int = Query(10, ge=1, le=50),
 ):
     items, total, pages = repository.list_tickets(
-        status=status, priority=priority, page=page, page_size=page_size
+        status=status,
+        priority=priority,
+        assignee=assignee,
+        q=q,
+        page=page,
+        page_size=page_size,
+        sort=sort,
     )
     return TicketListOut(
         items=items, total=total, page=page, page_size=page_size, pages=pages
@@ -69,7 +79,13 @@ def get_ticket(ticket_id: int):
 
 @app.patch("/api/tickets/{ticket_id}", response_model=TicketOut)
 def update_ticket(ticket_id: int, payload: TicketUpdate):
-    ticket = repository.update_ticket(ticket_id, payload)
+    try:
+        ticket = repository.update_ticket(ticket_id, payload)
+    except repository.VersionConflict as exc:
+        return JSONResponse(
+            status_code=409,
+            content={"detail": "version conflict", "current": exc.current},
+        )
     if ticket is None:
         raise HTTPException(status_code=404, detail="ticket not found")
     return ticket
