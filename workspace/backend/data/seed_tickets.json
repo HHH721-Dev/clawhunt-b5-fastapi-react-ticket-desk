@@ -1,0 +1,185 @@
+{
+  "tickets": [
+    {
+      "id": 1,
+      "title": "打印机无法双面打印",
+      "description": "三楼打印机卡纸后无法双面打印，单面打印正常。",
+      "status": "open",
+      "priority": "high",
+      "assignee": "张三",
+      "version": 1,
+      "created_at": "2026-11-20T08:15:00.000000Z",
+      "updated_at": "2026-11-20T08:15:00.000000Z"
+    },
+    {
+      "id": 2,
+      "title": "办公区 Wi-Fi 频繁掉线",
+      "description": "会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。",
+      "status": "in_progress",
+      "priority": "high",
+      "assignee": "李四",
+      "version": 1,
+      "created_at": "2026-11-22T10:05:00.000000Z",
+      "updated_at": "2026-11-22T10:05:00.000000Z"
+    },
+    {
+      "id": 3,
+      "title": "VPN 连接失败",
+      "description": "远程办公 VPN 提示认证超时，偶发，重试多次仍失败。",
+      "status": "open",
+      "priority": "high",
+      "assignee": "未分配",
+      "version": 1,
+      "created_at": "2026-11-25T09:20:00.000000Z",
+      "updated_at": "2026-11-25T09:20:00.000000Z"
+    },
+    {
+      "id": 4,
+      "title": "新员工账号未开通",
+      "description": "新同事登录邮箱和工单系统都提示账号不存在。",
+      "status": "open",
+      "priority": "medium",
+      "assignee": "王五",
+      "version": 1,
+      "created_at": "2026-11-28T14:10:00.000000Z",
+      "updated_at": "2026-11-28T14:10:00.000000Z"
+    },
+    {
+      "id": 5,
+      "title": "报销系统登录后报 500",
+      "description": "登录报销系统后首页直接报 500 错误，无法提交单据。",
+      "status": "in_progress",
+      "priority": "high",
+      "assignee": "赵敏",
+      "version": 1,
+      "created_at": "2026-12-01T08:40:00.000000Z",
+      "updated_at": "2026-12-01T08:40:00.000000Z"
+    },
+    {
+      "id": 6,
+      "title": "打印机墨盒余量告警",
+      "description": "二楼打印机提示墨盒余量不足，需要更换。",
+      "status": "resolved",
+      "priority": "low",
+      "assignee": "张三",
+      "version": 1,
+      "created_at": "2026-12-03T11:25:00.000000Z",
+      "updated_at": "2026-12-03T11:25:00.000000Z"
+    },
+    {
+      "id": 7,
+      "title": "投影仪无信号",
+      "description": "大会议室投影仪接入笔记本后提示无信号。",
+      "status": "resolved",
+      "priority": "medium",
+      "assignee": "李四",
+      "version": 1,
+      "created_at": "2026-12-05T15:30:00.000000Z",
+      "updated_at": "2026-12-05T15:30:00.000000Z"
+    },
+    {
+      "id": 8,
+      "title": "工时系统密码重置",
+      "description": "忘记工时系统密码，需要重置登录密码。",
+      "status": "open",
+      "priority": "medium",
+      "assignee": "未分配",
+      "version": 1,
+      "created_at": "2026-12-07T09:50:00.000000Z",
+      "updated_at": "2026-12-07T09:50:00.000000Z"
+    },
+    {
+      "id": 9,
+      "title": "邮件附件下载失败",
+      "description": "网页邮箱下载附件时提示 403。",
+      "status": "in_progress",
+      "priority": "medium",
+      "assignee": "王五",
+      "version": 1,
+      "created_at": "2026-12-09T13:15:00.000000Z",
+      "updated_at": "2026-12-09T13:15:00.000000Z"
+    },
+    {
+      "id": 10,
+      "title": "会议室预约冲突",
+      "description": "两个部门同时预约了 301 会议室，日历没有拦截。",
+      "status": "resolved",
+      "priority": "medium",
+      "assignee": "赵敏",
+      "version": 1,
+      "created_at": "2026-12-11T10:45:00.000000Z",
+      "updated_at": "2026-12-11T10:45:00.000000Z"
+    },
+    {
+      "id": 11,
+      "title": "共享盘空间不足",
+      "description": "财务共享盘剩余空间 2%，无法上传新凭证。",
+      "status": "open",
+      "priority": "high",
+      "assignee": "李四",
+      "version": 1,
+      "created_at": "2026-12-13T16:20:00.000000Z",
+      "updated_at": "2026-12-13T16:20:00.000000Z"
+    },
+    {
+      "id": 12,
+      "title": "工单系统页面白屏",
+      "description": "打开工单系统列表页白屏，控制台报接口错误。",
+      "status": "in_progress",
+      "priority": "high",
+      "assignee": "张三",
+      "version": 1,
+      "created_at": "2026-12-15T09:05:00.000000Z",
+      "updated_at": "2026-12-15T09:05:00.000000Z"
+    },
+    {
+      "id": 13,
+      "title": "考勤机数据不同步",
+      "description": "昨日考勤数据未同步到 HR 系统。",
+      "status": "resolved",
+      "priority": "low",
+      "assignee": "王五",
+      "version": 1,
+      "created_at": "2026-12-16T11:40:00.000000Z",
+      "updated_at": "2026-12-16T11:40:00.000000Z"
+    },
+    {
+      "id": 14,
+      "title": "打印驱动安装请求",
+      "description": "新电脑需要安装 305 打印机驱动。",
+      "status": "open",
+      "priority": "low",
+      "assignee": "未分配",
+      "version": 1,
+      "created_at": "2026-12-17T15:10:00.000000Z",
+      "updated_at": "2026-12-17T15:10:00.000000Z"
+    },
+    {
+      "id": 15,
+      "title": "邮箱登录要求双因素认证",
+      "description": "登录公司邮箱后要求绑定双因素认证，不知道如何操作。",
+      "status": "in_progress",
+      "priority": "medium",
+      "assignee": "赵敏",
+      "version": 1,
+      "created_at": "2026-12-18T14:40:00.000000Z",
+      "updated_at": "2026-12-18T14:40:00.000000Z"
+    }
+  ],
+  "comments": [
+    {
+      "id": 1,
+      "ticket_id": 1,
+      "author": "张三",
+      "body": "已联系行政更换墨盒，等待回复。",
+      "created_at": "2026-11-20T09:30:00.000000Z"
+    },
+    {
+      "id": 2,
+      "ticket_id": 12,
+      "author": "李四",
+      "body": "已复现，正在排查接口返回。",
+      "created_at": "2026-12-15T10:20:00.000000Z"
+    }
+  ]
+}
