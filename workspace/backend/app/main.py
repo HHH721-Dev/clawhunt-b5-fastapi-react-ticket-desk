@@ -119,9 +119,12 @@ if FRONTEND_DIST.is_dir() and (FRONTEND_DIST / "index.html").is_file():
 
     @app.get("/{full_path:path}", include_in_schema=False)
     def spa(full_path: str):
-        if full_path.startswith("api/"):
+        if full_path == "api" or full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="not found")
-        candidate = FRONTEND_DIST / full_path
+        frontend_root = FRONTEND_DIST.resolve()
+        candidate = (frontend_root / full_path).resolve()
+        if not candidate.is_relative_to(frontend_root):
+            raise HTTPException(status_code=404, detail="not found")
         if full_path and candidate.is_file():
             return FileResponse(candidate)
         return FileResponse(FRONTEND_DIST / "index.html")

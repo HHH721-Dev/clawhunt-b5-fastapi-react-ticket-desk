@@ -1,4 +1,4 @@
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -33,22 +33,28 @@ class TicketCreate(BaseModel):
     priority: Priority = "medium"
     assignee: str = Field(default="未分配", max_length=40)
 
-    @field_validator("title")
+    @field_validator("title", mode="before")
     @classmethod
-    def title_not_blank(cls, value: str) -> str:
+    def title_not_blank(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         value = value.strip()
         if not value:
             raise ValueError("title must not be blank")
         return value
 
-    @field_validator("description")
+    @field_validator("description", mode="before")
     @classmethod
-    def description_strip(cls, value: str) -> str:
+    def description_strip(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         return value.strip()
 
-    @field_validator("assignee")
+    @field_validator("assignee", mode="before")
     @classmethod
-    def assignee_fallback(cls, value: str) -> str:
+    def assignee_fallback(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         value = value.strip()
         return value or "未分配"
 
@@ -61,26 +67,26 @@ class TicketUpdate(BaseModel):
     assignee: Optional[str] = Field(default=None, max_length=40)
     version: int = Field(ge=1)
 
-    @field_validator("title")
+    @field_validator("title", mode="before")
     @classmethod
-    def title_not_blank(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
+    def title_not_blank(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         value = value.strip()
         if not value:
             raise ValueError("title must not be blank")
         return value
 
-    @field_validator("description")
+    @field_validator("description", mode="before")
     @classmethod
-    def description_strip(cls, value: Optional[str]) -> Optional[str]:
-        return value.strip() if value is not None else None
+    def description_strip(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
-    @field_validator("assignee")
+    @field_validator("assignee", mode="before")
     @classmethod
-    def assignee_strip(cls, value: Optional[str]) -> Optional[str]:
-        if value is None:
-            return None
+    def assignee_strip(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         return value.strip() or "未分配"
 
 
@@ -100,17 +106,21 @@ class CommentCreate(BaseModel):
     author: str = Field(min_length=1, max_length=80)
     body: str = Field(min_length=1, max_length=2000)
 
-    @field_validator("author")
+    @field_validator("author", mode="before")
     @classmethod
-    def author_not_blank(cls, value: str) -> str:
+    def author_not_blank(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         value = value.strip()
         if not value:
             raise ValueError("author must not be blank")
         return value
 
-    @field_validator("body")
+    @field_validator("body", mode="before")
     @classmethod
-    def body_not_blank(cls, value: str) -> str:
+    def body_not_blank(cls, value: Any) -> Any:
+        if not isinstance(value, str):
+            return value
         value = value.strip()
         if not value:
             raise ValueError("body must not be blank")
