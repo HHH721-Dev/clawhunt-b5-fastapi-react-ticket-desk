@@ -12,9 +12,9 @@
 | [`workspace/`](workspace/) | 初始工作区（starter）：可启动、可构建、已有 6 个通过的既有测试，联调缺陷保留 |
 | [`solution/solution.patch`](solution/solution.patch) | 参考解补丁（对 starter 的标准 `git apply` 补丁，只改 `workspace/` 下 5 个文件） |
 | [`solution/README.md`](solution/README.md) | 参考解说明与复现命令 |
-| [`verifier/`](verifier/) | 独立黑盒 verifier：pytest + httpx + Playwright（真实无头 Chromium） |
-| [`verifier/DESIGN.md`](verifier/DESIGN.md) | verifier 设计、覆盖矩阵、抗作弊分析与已知局限 |
-| [`variants/`](variants/) | 区分能力验证用例：4 个应失败的残缺/作弊实现 + 1 个不同但正确的实现 |
+| [`verifier/`](verifier/) | 与参考解分开实现的黑盒 verifier：pytest + httpx + Playwright（真实无头 Chromium）；评审为作者自查，无第二个真人工程师评审 |
+| [`verifier/DESIGN.md`](verifier/DESIGN.md) | verifier 设计、覆盖矩阵、抗作弊分析与已知局限（作者自查记录） |
+| [`variants/`](variants/) | 区分能力验证用例：5 个应失败的残缺/作弊实现 + 1 个不同但正确的实现 |
 | [`VERIFICATION.md`](VERIFICATION.md) | 真机运行记录：环境版本、命令、实际输出、结果汇总 |
 | [`verification/logs/`](verification/logs/) | 各候选实现的完整原始 pytest 日志 |
 | [`verify.sh`](verify.sh) | 一键构建候选前端并对其运行 verifier |
@@ -53,19 +53,20 @@ cd <repo>
 ./verify.sh /tmp/ticket-desk-solution/workspace    # 预期 PASS
 ```
 
-`verify.sh` 会在候选目录内执行 `npm ci`（缺 `node_modules` 时）与 `npm run build`，然后由 `verifier/run.sh` 启动临时 SQLite + 自带种子副本，运行全部 24 个测试。verifier 不会读取候选源码，只通过 HTTP 与无头 Chromium 操作页面。
+`verify.sh` 会在候选目录内执行 `npm ci`（缺 `node_modules` 时）与 `npm run build`，然后由 `verifier/run.sh` 启动临时 SQLite + 自带种子副本，运行全部 27 个测试。verifier 不会读取候选源码，只通过 HTTP 与无头 Chromium 操作页面。
 
 ## 验证结果（实测）
 
 | 候选 | 说明 | 结果 |
 | --- | --- | --- |
-| starter | 初始工作区 | **18 failed, 6 passed** |
-| `solution/solution.patch` | 参考解 | **24 passed** |
-| `variants/alt_correct.patch` | 不同内部实现（Python 侧筛选/排序、进程锁、请求序号竞态保护） | **24 passed** |
-| `variants/neg_no_conflict.patch` | 不做版本校验 | 3 failed, 21 passed |
-| `variants/neg_no_debounce_race.patch` | 搜索不防抖、不防旧响应覆盖 | 2 failed, 22 passed |
-| `variants/neg_error_swallowed.patch` | 吞掉列表错误、误显示空态 | 1 failed, 23 passed |
-| `variants/neg_hardcoded_search.patch` | 搜索硬编码种子关键词（规避测试） | 2 failed, 22 passed |
+| starter | 初始工作区 | **22 failed, 5 passed** |
+| `solution/solution.patch` | 参考解 | **27 passed** |
+| `variants/alt_correct.patch` | 不同内部实现（Python 侧筛选/排序、进程锁、请求序号竞态保护） | **27 passed** |
+| `variants/neg_no_conflict.patch` | 不做版本校验 | 3 failed, 24 passed |
+| `variants/neg_no_debounce_race.patch` | 搜索不防抖、不防旧响应覆盖 | 2 failed, 25 passed |
+| `variants/neg_error_swallowed.patch` | 吞掉列表错误、误显示空态 | 1 failed, 26 passed |
+| `variants/neg_hardcoded_search.patch` | 搜索硬编码种子关键词（规避测试） | 2 failed, 25 passed |
+| `variants/neg_ignored_fields.patch` | PATCH 忽略 title/description/assignee | 1 failed, 26 passed |
 
 完整命令、原始输出和逐条失败名见 [`VERIFICATION.md`](VERIFICATION.md)；原始日志在 [`verification/logs/`](verification/logs/)。
 

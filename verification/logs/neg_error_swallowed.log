@@ -1,4 +1,4 @@
-[verify] candidate: /tmp/cand-neg-error-swallowed/workspace
+[verify] candidate: /tmp/cand-neg_error_swallowed/workspace
 
 > ticket-desk-frontend@1.0.0 build
 > vite build
@@ -11,13 +11,13 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CXRyN_XH.js   151.21 kB │ gzip: 48.63 kB
-✓ built in 1.80s
-......................F.                                                 [100%]
+✓ built in 1.32s
+.........................F.                                              [100%]
 =================================== FAILURES ===================================
 _______________ test_list_error_shows_banner_and_retry_recovers ________________
 
-page = <Page url='http://127.0.0.1:56499/'>
-server = <conftest.ServerProcess object at 0x70dfa5eab0>
+page = <Page url='http://127.0.0.1:36775/'>
+server = <conftest.ServerProcess object at 0x7ee31d55b0>
 
     def test_list_error_shows_banner_and_retry_recovers(page, server):
         state = {"fail": True}
@@ -65,7 +65,7 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:321: AssertionError
+tests/test_ui.py:343: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_ui.py::test_list_error_shows_banner_and_retry_recovers - As...
-1 failed, 23 passed in 39.81s
+1 failed, 26 passed in 37.18s

@@ -39,7 +39,7 @@ npm run build
 4. `GET /api/stats` 返回 `by_status` 与 `by_priority` 两组计数。
 5. 评论接口：`GET /api/tickets/{id}/comments` 返回 `{"items": [...]}`，`POST /api/tickets/{id}/comments` 接收 `{author, body}` 创建评论。
 6. 环境变量语义：`TICKETS_DB_PATH`（SQLite 文件路径）、`TICKETS_SEED_PATH`（种子 JSON 路径）、`FRONTEND_DIST`（构建后的前端目录）。验收时会用临时数据库和**验收方自带的同内容种子副本**启动服务。
-7. 前端仍由 `npm run build` 构建到 `frontend/dist`，后端在同一个端口托管 `/`（含 SPA 回退）；`/api/*` 的路由不能被 SPA 回退吞掉。
+7. 前端仍由 `npm run build` 构建到 `frontend/dist`，后端在同一个端口托管 `/`（含 SPA 回退）；未知的 `/api` 与 `/api/*` 路径返回 `404` JSON，不能被 SPA 回退吞掉；SPA 只能从 `frontend/dist` 读取静态文件，不能借路径穿越读取该目录之外的文件。
 8. 不修改 `backend/data/seed_tickets.json` 的内容；不改变技术栈（FastAPI + SQLite + React + Vite，SQLite 文件持久化）。
 
 ## 3. 最终契约
@@ -104,7 +104,7 @@ npm run build
 {"title": "标题", "description": "描述", "priority": "high", "assignee": "张三"}
 ```
 
-- `title` 必填，去除两端空白后不能为空，最长 120 字符；`description` 默认 `""`，最长 2000 字符；`priority` 默认 `medium`；`assignee` 默认 `"未分配"`。
+- `title` 必填，去除两端空白后不能为空，最长 120 字符；`description` 默认 `""`，去除两端空白后最长 2000 字符；`priority` 默认 `medium`；`assignee` 去除两端空白，空串回退为 `"未分配"`，最长 40 字符。长度均按裁剪后的值计算。
 - 校验失败（空标题、类型错误、超长等）返回 `422`。
 - 成功返回 `201`，新工单 `status` 固定为 `open`、`version` 为 `1`，`created_at == updated_at`。
 
@@ -126,7 +126,8 @@ npm run build
     ```json
     {"detail": "version conflict", "current": { /* 数据库里最新的完整工单对象 */ }}
     ```
-  - 请求缺少 `version`、`version` 不是正整数、字段值非法：`422`。
+- 请求缺少 `version`、`version` 不是正整数、字段值非法：`422`。
+- 提供字段的裁剪与长度校验同创建（例如首尾空白不计入 `title` 120、`description` 2000、`assignee` 40 的上限）。
   - 工单不存在：`404`，`{"detail": "ticket not found"}`。
 - 同一个 `version` 的并发更新（例如两个客服同时点保存）必须**恰好一个成功、其余返回 409**。
 - 不要求对 `title` 为 `null` 之类的边缘输入做特殊语义；验收只发送合法字段或非法边界值。
@@ -134,7 +135,7 @@ npm run build
 ### 3.6 评论
 
 - `GET /api/tickets/{id}/comments` → `200`，`{"items": [{"id","ticket_id","author","body","created_at"}, ...]}`，按 `id` 升序；工单不存在 → `404`，`{"detail": "ticket not found"}`。
-- `POST /api/tickets/{id}/comments` 请求体 `{"author": "...", "body": "..."}`，两者必填、去空白后不能为空，`author` 最长 80、`body` 最长 2000；成功返回 `201` + 新评论对象；工单不存在 → `404`；校验失败 → `422`。
+- `POST /api/tickets/{id}/comments` 请求体 `{"author": "...", "body": "..."}`，两者必填、去空白后不能为空，长度按去空白后的值计算，`author` 最长 80、`body` 最长 2000；成功返回 `201` + 新评论对象；工单不存在 → `404`；校验失败 → `422`。
 
 ### 3.7 统计：`GET /api/stats`
 
@@ -210,7 +211,7 @@ npm run build
 
 ## 5. 验收方式
 
-- 独立 verifier 以黑盒方式运行：启动候选 `workspace/` 的后端（临时 SQLite + 自带种子副本），并用无头 Chromium 操作页面；只依赖第 3 节的外部契约与 `data-testid`，不读取候选源码、不要求特定内部结构。
+- verifier（任务作者编写，与参考解分开实现）以黑盒方式运行：启动候选 `workspace/` 的后端（临时 SQLite + 自带种子副本），并用无头 Chromium 操作页面；只依赖第 3 节的外部契约与 `data-testid`，不读取候选源码、不要求特定内部结构。
 - 覆盖：列表筛选/排序/分页、创建、详情、更新的乐观并发（含并发竞争、重启持久化）、评论、统计、前端首屏/筛选/分页/详情/冲突/评论/新建/错误重试/空态、搜索防抖与竞态、基本性能。
 - 会用「初始工作区」「故意残缺的实现」「不同但正确的实现」分别验证 verifier 的区分能力；初始工作区和残缺实现必须失败，不同的正确实现必须通过。
 - 验收方会构建前端（`npm run build`）并以同一端口启动；请保证干净环境下 `npm install && npm run build` 成功。

@@ -235,6 +235,21 @@ def test_create_defaults_and_validation(api):
         assert response.status_code == 422, f"{payload} -> {response.status_code}"
 
 
+def test_trim_before_length_limits(api):
+    title = "  " + "题" * 120 + "  "
+    description = "  " + "述" * 2000 + "  "
+    assignee = "  " + "人" * 40 + "  "
+    created = api.post(
+        "/api/tickets",
+        json={"title": title, "description": description, "assignee": assignee},
+    )
+    assert created.status_code == 201, created.text
+    ticket = created.json()
+    assert ticket["title"] == "题" * 120
+    assert ticket["description"] == "述" * 2000
+    assert ticket["assignee"] == "人" * 40
+
+
 def test_detail_and_not_found(api):
     response = api.get("/api/tickets/1")
     assert response.status_code == 200
@@ -245,6 +260,27 @@ def test_detail_and_not_found(api):
     assert missing.json() == {"detail": "ticket not found"}
 
     assert api.get("/api/tickets/not-an-int").status_code == 422
+
+
+def test_health_spa_fallback_and_api_404(api):
+    health = api.get("/api/health")
+    assert health.status_code == 200
+    assert health.json() == {"status": "ok"}
+
+    deep_link = api.get("/tickets/5")
+    assert deep_link.status_code == 200
+    assert deep_link.text.lstrip().lower().startswith("<!doctype html")
+
+    for path in ("/api/nonexistent", "/api"):
+        response = api.get(path)
+        assert response.status_code == 404, f"{path} -> {response.status_code}"
+        assert response.headers["content-type"].startswith("application/json")
+
+    traversal = api.get("/..%2f..%2f..%2f..%2f..%2f..%2fetc%2fpasswd")
+    assert traversal.status_code in (200, 400, 403, 404)
+    assert "root:x:0:0" not in traversal.text
+    if traversal.status_code == 200:
+        assert traversal.text.lstrip().lower().startswith("<!doctype html")
 
 
 def test_patch_success_version_bump_and_conflict(api):
@@ -283,6 +319,79 @@ def test_patch_success_version_bump_and_conflict(api):
     missing = api.patch("/api/tickets/9999", json={"status": "open", "version": 1})
     assert missing.status_code == 404
     assert missing.json() == {"detail": "ticket not found"}
+
+
+def test_patch_title_description_assignee_subset(api):
+    before = api.get("/api/tickets/3").json()
+    first = api.patch(
+        "/api/tickets/3", json={"title": "  新标题  ", "version": before["version"]}
+    )
+    assert first.status_code == 200, first.text
+    after_title = first.json()
+    assert after_title["title"] == "新标题"
+    assert after_title["version"] == before["version"] + 1
+    assert after_title["updated_at"] != before["updated_at"]
+    for key in ("description", "status", "priority", "assignee", "created_at"):
+        assert after_title[key] == before[key]
+
+    second = api.patch(
+        "/api/tickets/3",
+        json={
+            "description": "更新后的描述",
+            "assignee": "李四",
+            "version": after_title["version"],
+        },
+    )
+    assert second.status_code == 200, second.text
+    after_fields = second.json()
+    assert after_fields["description"] == "更新后的描述"
+    assert after_fields["assignee"] == "李四"
+    assert after_fields["title"] == "新标题"
+    assert after_fields["status"] == before["status"]
+    assert after_fields["priority"] == before["priority"]
+    assert after_fields["version"] == after_title["version"] + 1
+
+    third = api.patch(
+        "/api/tickets/3",
+        json={
+            "title": "组合标题",
+            "description": "组合描述",
+            "assignee": "   ",
+            "version": after_fields["version"],
+        },
+    )
+    assert third.status_code == 200, third.text
+    after_combo = third.json()
+    assert after_combo["title"] == "组合标题"
+    assert after_combo["description"] == "组合描述"
+    assert after_combo["assignee"] == "未分配"
+    assert after_combo["version"] == after_fields["version"] + 1
+
+    boundary = api.patch(
+        "/api/tickets/3",
+        json={
+            "title": "  " + "改" * 120 + "  ",
+            "description": "  " + "评" * 2000 + "  ",
+            "assignee": "  " + "甲" * 40 + "  ",
+            "version": after_combo["version"],
+        },
+    )
+    assert boundary.status_code == 200, boundary.text
+    after_boundary = boundary.json()
+    assert after_boundary["title"] == "改" * 120
+    assert after_boundary["description"] == "评" * 2000
+    assert after_boundary["assignee"] == "甲" * 40
+    assert after_boundary["version"] == after_combo["version"] + 1
+
+    for payload in (
+        {"title": "   ", "version": after_boundary["version"]},
+        {"title": "x" * 121, "version": after_boundary["version"]},
+        {"description": "x" * 2001, "version": after_boundary["version"]},
+        {"assignee": "x" * 41, "version": after_boundary["version"]},
+    ):
+        response = api.patch("/api/tickets/3", json=payload)
+        assert response.status_code == 422, f"{payload} -> {response.status_code}"
+    assert api.get("/api/tickets/3").json() == after_boundary
 
 
 def test_concurrent_updates_same_version(api, server):
@@ -340,6 +449,19 @@ def test_comments_contract(api):
         api.post("/api/tickets/9999/comments", json={"author": "a", "body": "b"}).status_code
         == 404
     )
+
+    boundary = api.post(
+        "/api/tickets/1/comments",
+        json={
+            "author": "  " + "作" * 80 + "  ",
+            "body": "  " + "文" * 2000 + "  ",
+        },
+    )
+    assert boundary.status_code == 201, boundary.text
+    boundary_body = boundary.json()
+    assert boundary_body["author"] == "作" * 80
+    assert boundary_body["body"] == "文" * 2000
+
     for payload in (
         {"author": "   ", "body": "x"},
         {"author": "x", "body": "   "},

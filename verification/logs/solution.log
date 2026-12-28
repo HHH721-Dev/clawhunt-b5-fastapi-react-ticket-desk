@@ -11,6 +11,6 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CSFhDhYG.js   151.40 kB │ gzip: 48.68 kB
-✓ built in 1.72s
-........................                                                 [100%]
-24 passed in 36.33s
+✓ built in 1.41s
+...........................                                              [100%]
+27 passed in 36.54s

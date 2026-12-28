@@ -1,4 +1,4 @@
-[verify] candidate: /tmp/cand-starter
+[verify] candidate: /tmp/cand-starter/workspace
 
 > ticket-desk-frontend@1.0.0 build
 > vite build
@@ -11,12 +11,12 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CXYz3gOw.js   150.01 kB │ gzip: 48.16 kB
-✓ built in 1.64s
-.FFFF..FF...FFFFFFFFFFFF                                                 [100%]
+✓ built in 1.31s
+.FFFF.F.FFFFF..FFFFFFFFFFFF                                              [100%]
 =================================== FAILURES ===================================
 __________________________ test_pagination_and_bounds __________________________
 
-api = <httpx.Client object at 0x724188cc50>
+api = <httpx.Client object at 0x726831f320>
 
     def test_pagination_and_bounds(api):
         page2 = get_tickets(api, page=2)
@@ -58,7 +58,7 @@ E            +  where 200 = <Response [200 OK]>.status_code
 tests/test_api_contract.py:74: AssertionError
 ___________________________ test_filters_and_search ____________________________
 
-api = <httpx.Client object at 0x72410a11f0>
+api = <httpx.Client object at 0x7267fabb30>
 
     def test_filters_and_search(api):
         open_tickets = get_tickets(api, status="open")
@@ -82,7 +82,7 @@ E       assert 15 == 3
 tests/test_api_contract.py:93: AssertionError
 ________________ test_filters_apply_to_dynamically_created_data ________________
 
-api = <httpx.Client object at 0x7240f69910>
+api = <httpx.Client object at 0x7268358e60>
 
     def test_filters_apply_to_dynamically_created_data(api):
         created = api.post(
@@ -105,7 +105,7 @@ E       assert 16 == 1
 tests/test_api_contract.py:144: AssertionError
 ______________________ test_sorting_priority_and_updated _______________________
 
-api = <httpx.Client object at 0x7240f4a8d0>
+api = <httpx.Client object at 0x7267b42ae0>
 
     def test_sorting_priority_and_updated(api):
         by_priority = get_tickets(api, sort="priority_desc", page_size=50)
@@ -118,9 +118,48 @@ E         At index 0 diff: 'medium' != 'high'
 E         Use -v to get more diff
 
 tests/test_api_contract.py:169: AssertionError
+________________________ test_trim_before_length_limits ________________________
+
+api = <httpx.Client object at 0x7267b960f0>
+
+    def test_trim_before_length_limits(api):
+        title = "  " + "题" * 120 + "  "
+        description = "  " + "述" * 2000 + "  "
+        assignee = "  " + "人" * 40 + "  "
+        created = api.post(
+            "/api/tickets",
+            json={"title": title, "description": description, "assignee": assignee},
+        )
+>       assert created.status_code == 201, created.text
+E       AssertionError: {"detail":[{"type":"string_too_long","loc":["body","title"],"msg":"String should have at most 120 characters","input":"  题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题题  ","ctx":{"max_length":120}},{"type":"string_too_long","loc":["body","description"],"msg":"String should have at most 2000 characters","input":"  述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述述  ","ctx":{"max_length":2000}},{"type":"string_too_long","loc":["body","assignee"],"msg":"String should have at most 40 characters","input":"  人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人人  ","ctx":{"max_length":40}}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_api_contract.py:246: AssertionError
+_____________________ test_health_spa_fallback_and_api_404 _____________________
+
+api = <httpx.Client object at 0x7267b40200>
+
+    def test_health_spa_fallback_and_api_404(api):
+        health = api.get("/api/health")
+        assert health.status_code == 200
+        assert health.json() == {"status": "ok"}
+    
+        deep_link = api.get("/tickets/5")
+        assert deep_link.status_code == 200
+        assert deep_link.text.lstrip().lower().startswith("<!doctype html")
+    
+        for path in ("/api/nonexistent", "/api"):
+            response = api.get(path)
+>           assert response.status_code == 404, f"{path} -> {response.status_code}"
+E           AssertionError: /api -> 200
+E           assert 200 == 404
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_api_contract.py:276: AssertionError
 _________________ test_patch_success_version_bump_and_conflict _________________
 
-api = <httpx.Client object at 0x7240fc33e0>
+api = <httpx.Client object at 0x7267b94590>
 
     def test_patch_success_version_bump_and_conflict(api):
         before = api.get("/api/tickets/2").json()
@@ -144,15 +183,80 @@ api = <httpx.Client object at 0x7240fc33e0>
     
         stale = api.patch("/api/tickets/2", json={"status": "open", "version": 2})
 >       assert stale.status_code == 409, stale.text
-E       AssertionError: {"id":2,"title":"办公区 Wi-Fi 频繁掉线","description":"会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。","status":"open","priority":"low","assignee":"李四","version":4,"created_at":"2026-11-22T10:05:00.000000Z","updated_at":"2026-12-28T10:42:54.828768Z"}
+E       AssertionError: {"id":2,"title":"办公区 Wi-Fi 频繁掉线","description":"会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。","status":"open","priority":"low","assignee":"李四","version":4,"created_at":"2026-11-22T10:05:00.000000Z","updated_at":"2026-12-28T11:37:56.040945Z"}
 E       assert 200 == 409
 E        +  where 200 = <Response [200 OK]>.status_code
 
-tests/test_api_contract.py:271: AssertionError
+tests/test_api_contract.py:307: AssertionError
+_________________ test_patch_title_description_assignee_subset _________________
+
+api = <httpx.Client object at 0x7267b410d0>
+
+    def test_patch_title_description_assignee_subset(api):
+        before = api.get("/api/tickets/3").json()
+        first = api.patch(
+            "/api/tickets/3", json={"title": "  新标题  ", "version": before["version"]}
+        )
+        assert first.status_code == 200, first.text
+        after_title = first.json()
+        assert after_title["title"] == "新标题"
+        assert after_title["version"] == before["version"] + 1
+        assert after_title["updated_at"] != before["updated_at"]
+        for key in ("description", "status", "priority", "assignee", "created_at"):
+            assert after_title[key] == before[key]
+    
+        second = api.patch(
+            "/api/tickets/3",
+            json={
+                "description": "更新后的描述",
+                "assignee": "李四",
+                "version": after_title["version"],
+            },
+        )
+        assert second.status_code == 200, second.text
+        after_fields = second.json()
+        assert after_fields["description"] == "更新后的描述"
+        assert after_fields["assignee"] == "李四"
+        assert after_fields["title"] == "新标题"
+        assert after_fields["status"] == before["status"]
+        assert after_fields["priority"] == before["priority"]
+        assert after_fields["version"] == after_title["version"] + 1
+    
+        third = api.patch(
+            "/api/tickets/3",
+            json={
+                "title": "组合标题",
+                "description": "组合描述",
+                "assignee": "   ",
+                "version": after_fields["version"],
+            },
+        )
+        assert third.status_code == 200, third.text
+        after_combo = third.json()
+        assert after_combo["title"] == "组合标题"
+        assert after_combo["description"] == "组合描述"
+        assert after_combo["assignee"] == "未分配"
+        assert after_combo["version"] == after_fields["version"] + 1
+    
+        boundary = api.patch(
+            "/api/tickets/3",
+            json={
+                "title": "  " + "改" * 120 + "  ",
+                "description": "  " + "评" * 2000 + "  ",
+                "assignee": "  " + "甲" * 40 + "  ",
+                "version": after_combo["version"],
+            },
+        )
+>       assert boundary.status_code == 200, boundary.text
+E       AssertionError: {"detail":[{"type":"string_too_long","loc":["body","title"],"msg":"String should have at most 120 characters","input":"  改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改改  ","ctx":{"max_length":120}},{"type":"string_too_long","loc":["body","description"],"msg":"String should have at most 2000 characters","input":"  评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评评  ","ctx":{"max_length":2000}},{"type":"string_too_long","loc":["body","assignee"],"msg":"String should have at most 40 characters","input":"  甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲甲  ","ctx":{"max_length":40}}]}
+E       assert 422 == 200
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_api_contract.py:379: AssertionError
 _____________________ test_concurrent_updates_same_version _____________________
 
-api = <httpx.Client object at 0x7240fa3c20>
-server = <conftest.ServerProcess object at 0x7240fd43e0>
+api = <httpx.Client object at 0x7267bb7200>
+server = <conftest.ServerProcess object at 0x7267bb7950>
 
     def test_concurrent_updates_same_version(api, server):
         created = api.post("/api/tickets", json={"title": "并发保存测试", "priority": "medium"})
@@ -174,13 +278,61 @@ server = <conftest.ServerProcess object at 0x7240fd43e0>
 >       assert statuses.count(200) == 1, statuses
 E       AssertionError: [200, 200, 200, 200, 200, 200, ...]
 E       assert 8 == 1
-E        +  where 8 = <built-in method count of list object at 0x7240e835c0>(200)
-E        +    where <built-in method count of list object at 0x7240e835c0> = [200, 200, 200, 200, 200, 200, ...].count
+E        +  where 8 = <built-in method count of list object at 0x72683235c0>(200)
+E        +    where <built-in method count of list object at 0x72683235c0> = [200, 200, 200, 200, 200, 200, ...].count
 
-tests/test_api_contract.py:305: AssertionError
+tests/test_api_contract.py:414: AssertionError
+____________________________ test_comments_contract ____________________________
+
+api = <httpx.Client object at 0x7267b83590>
+
+    def test_comments_contract(api):
+        seeded = api.get("/api/tickets/1/comments")
+        assert seeded.status_code == 200
+        items = seeded.json()["items"]
+        assert ids(items) == [1]
+        assert items[0]["ticket_id"] == 1
+        assert items[0]["author"] == "张三"
+        assert "墨盒" in items[0]["body"]
+        assert items[0]["created_at"].endswith("Z")
+    
+        created = api.post(
+            "/api/tickets/1/comments", json={"author": "测试员", "body": "  已处理  "}
+        )
+        assert created.status_code == 201, created.text
+        comment = created.json()
+        assert comment["id"] == 3
+        assert comment["ticket_id"] == 1
+        assert comment["author"] == "测试员"
+        assert comment["body"] == "已处理"
+    
+        after = api.get("/api/tickets/1/comments").json()["items"]
+        assert ids(after) == [1, 3]
+        assert after[-1]["body"] == "已处理"
+    
+        assert api.get("/api/tickets/2/comments").json() == {"items": []}
+        assert api.get("/api/tickets/9999/comments").status_code == 404
+        assert (
+            api.post("/api/tickets/9999/comments", json={"author": "a", "body": "b"}).status_code
+            == 404
+        )
+    
+        boundary = api.post(
+            "/api/tickets/1/comments",
+            json={
+                "author": "  " + "作" * 80 + "  ",
+                "body": "  " + "文" * 2000 + "  ",
+            },
+        )
+>       assert boundary.status_code == 201, boundary.text
+E       AssertionError: {"detail":[{"type":"string_too_long","loc":["body","author"],"msg":"String should have at most 80 characters","input":"  作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作作  ","ctx":{"max_length":80}},{"type":"string_too_long","loc":["body","body"],"msg":"String should have at most 2000 characters","input":"  文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文文  ","ctx":{"max_length":2000}}]}
+E       assert 422 == 201
+E        +  where 422 = <Response [422 Unprocessable Entity]>.status_code
+
+tests/test_api_contract.py:460: AssertionError
 _______________ test_list_and_filter_stay_fast_with_many_tickets _______________
 
-server = <conftest.ServerProcess object at 0x7240f48c50>
+server = <conftest.ServerProcess object at 0x7268359190>
 
     def test_list_and_filter_stay_fast_with_many_tickets(server):
         with httpx.Client(base_url=server.base_url, timeout=30) as client:
@@ -206,16 +358,16 @@ E               assert 215 == 1
 tests/test_api_extra.py:59: AssertionError
 _____________________________ test_initial_render ______________________________
 
-page = <Page url='http://127.0.0.1:58221/'>
-server = <conftest.ServerProcess object at 0x7240fa9520>
+page = <Page url='http://127.0.0.1:59915/'>
+server = <conftest.ServerProcess object at 0x7267bb7740>
 
     def test_initial_render(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:44: 
+tests/test_ui.py:45: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:58221/'>, base_url = 'http://127.0.0.1:58221'
+page = <Page url='http://127.0.0.1:59915/'>, base_url = 'http://127.0.0.1:59915'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -251,19 +403,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 ________________ test_filters_use_server_params_and_reset_page _________________
 
-page = <Page url='http://127.0.0.1:46545/'>
-server = <conftest.ServerProcess object at 0x7240fbf710>
+page = <Page url='http://127.0.0.1:58065/'>
+server = <conftest.ServerProcess object at 0x7267b94890>
 
     def test_filters_use_server_params_and_reset_page(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:62: 
+tests/test_ui.py:63: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:46545/'>, base_url = 'http://127.0.0.1:46545'
+page = <Page url='http://127.0.0.1:58065/'>, base_url = 'http://127.0.0.1:58065'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -299,19 +451,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 ___________________________ test_search_is_debounced ___________________________
 
-page = <Page url='http://127.0.0.1:42829/'>
-server = <conftest.ServerProcess object at 0x72410a0920>
+page = <Page url='http://127.0.0.1:42353/'>
+server = <conftest.ServerProcess object at 0x7267b83d70>
 
     def test_search_is_debounced(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:108: 
+tests/test_ui.py:109: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:42829/'>, base_url = 'http://127.0.0.1:42829'
+page = <Page url='http://127.0.0.1:42353/'>, base_url = 'http://127.0.0.1:42353'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -347,19 +499,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 ______________ test_stale_response_does_not_overwrite_newer_query ______________
 
-page = <Page url='http://127.0.0.1:39193/'>
-delayed_server = 'http://127.0.0.1:39193'
+page = <Page url='http://127.0.0.1:40993/'>
+delayed_server = 'http://127.0.0.1:40993'
 
     def test_stale_response_does_not_overwrite_newer_query(page, delayed_server):
 >       open_home(page, delayed_server)
 
-tests/test_ui.py:127: 
+tests/test_ui.py:134: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:39193/'>, base_url = 'http://127.0.0.1:39193'
+page = <Page url='http://127.0.0.1:40993/'>, base_url = 'http://127.0.0.1:40993'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -395,19 +547,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 __________________ test_pagination_uses_one_based_page_param ___________________
 
-page = <Page url='http://127.0.0.1:34627/'>
-server = <conftest.ServerProcess object at 0x7240f2e720>
+page = <Page url='http://127.0.0.1:55241/'>
+server = <conftest.ServerProcess object at 0x7267fab980>
 
     def test_pagination_uses_one_based_page_param(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:146: 
+tests/test_ui.py:168: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:34627/'>, base_url = 'http://127.0.0.1:34627'
+page = <Page url='http://127.0.0.1:55241/'>, base_url = 'http://127.0.0.1:55241'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -443,19 +595,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 _____________ test_detail_save_updates_row_and_stats_and_persists ______________
 
-page = <Page url='http://127.0.0.1:57705/'>
-server = <conftest.ServerProcess object at 0x7240fbf380>
+page = <Page url='http://127.0.0.1:35811/'>
+server = <conftest.ServerProcess object at 0x7266a293d0>
 
     def test_detail_save_updates_row_and_stats_and_persists(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:170: 
+tests/test_ui.py:192: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:57705/'>, base_url = 'http://127.0.0.1:57705'
+page = <Page url='http://127.0.0.1:35811/'>, base_url = 'http://127.0.0.1:35811'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -491,19 +643,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 ___________ test_conflict_shows_banner_refreshes_and_retry_succeeds ____________
 
-page = <Page url='http://127.0.0.1:57891/'>
-server = <conftest.ServerProcess object at 0x7240f3c0b0>
+page = <Page url='http://127.0.0.1:58745/'>
+server = <conftest.ServerProcess object at 0x7266a6c8f0>
 
     def test_conflict_shows_banner_refreshes_and_retry_succeeds(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:200: 
+tests/test_ui.py:222: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:57891/'>, base_url = 'http://127.0.0.1:57891'
+page = <Page url='http://127.0.0.1:58745/'>, base_url = 'http://127.0.0.1:58745'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -539,19 +691,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 _______________________ test_comment_posts_and_persists ________________________
 
-page = <Page url='http://127.0.0.1:40581/'>
-server = <conftest.ServerProcess object at 0x7240f2a300>
+page = <Page url='http://127.0.0.1:35407/'>
+server = <conftest.ServerProcess object at 0x7266a6d370>
 
     def test_comment_posts_and_persists(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:246: 
+tests/test_ui.py:268: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:40581/'>, base_url = 'http://127.0.0.1:40581'
+page = <Page url='http://127.0.0.1:35407/'>, base_url = 'http://127.0.0.1:35407'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -587,19 +739,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 _____________ test_create_resets_to_page_one_and_refreshes_totals ______________
 
-page = <Page url='http://127.0.0.1:45785/'>
-server = <conftest.ServerProcess object at 0x7240f2fce0>
+page = <Page url='http://127.0.0.1:60145/'>
+server = <conftest.ServerProcess object at 0x7267faa8d0>
 
     def test_create_resets_to_page_one_and_refreshes_totals(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:279: 
+tests/test_ui.py:301: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:45785/'>, base_url = 'http://127.0.0.1:45785'
+page = <Page url='http://127.0.0.1:60145/'>, base_url = 'http://127.0.0.1:60145'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -635,11 +787,11 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 _______________ test_list_error_shows_banner_and_retry_recovers ________________
 
-page = <Page url='http://127.0.0.1:48549/'>
-server = <conftest.ServerProcess object at 0x72410a0a10>
+page = <Page url='http://127.0.0.1:60939/'>
+server = <conftest.ServerProcess object at 0x7267b43dd0>
 
     def test_list_error_shows_banner_and_retry_recovers(page, server):
         state = {"fail": True}
@@ -687,19 +839,19 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:321: AssertionError
+tests/test_ui.py:343: AssertionError
 ______________ test_empty_state_only_for_successful_empty_result _______________
 
-page = <Page url='http://127.0.0.1:45775/'>
-server = <conftest.ServerProcess object at 0x7240fb65a0>
+page = <Page url='http://127.0.0.1:56865/'>
+server = <conftest.ServerProcess object at 0x7266a5e030>
 
     def test_empty_state_only_for_successful_empty_result(page, server):
 >       open_home(page, server.base_url)
 
-tests/test_ui.py:335: 
+tests/test_ui.py:357: 
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
-page = <Page url='http://127.0.0.1:45775/'>, base_url = 'http://127.0.0.1:45775'
+page = <Page url='http://127.0.0.1:56865/'>, base_url = 'http://127.0.0.1:56865'
 
     def open_home(page, base_url: str):
         page.goto(base_url + "/")
@@ -735,14 +887,18 @@ E         - button "上一页" [disabled]
 E         - text: 第 1 / 1 页
 E         - button "下一页" [disabled]
 
-tests/test_ui.py:35: AssertionError
+tests/test_ui.py:36: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_api_contract.py::test_pagination_and_bounds - AssertionErro...
 FAILED tests/test_api_contract.py::test_filters_and_search - assert 15 == 3
 FAILED tests/test_api_contract.py::test_filters_apply_to_dynamically_created_data
 FAILED tests/test_api_contract.py::test_sorting_priority_and_updated - Assert...
+FAILED tests/test_api_contract.py::test_trim_before_length_limits - Assertion...
+FAILED tests/test_api_contract.py::test_health_spa_fallback_and_api_404 - Ass...
 FAILED tests/test_api_contract.py::test_patch_success_version_bump_and_conflict
+FAILED tests/test_api_contract.py::test_patch_title_description_assignee_subset
 FAILED tests/test_api_contract.py::test_concurrent_updates_same_version - Ass...
+FAILED tests/test_api_contract.py::test_comments_contract - AssertionError: {...
 FAILED tests/test_api_extra.py::test_list_and_filter_stay_fast_with_many_tickets
 FAILED tests/test_ui.py::test_initial_render - AssertionError: Locator expect...
 FAILED tests/test_ui.py::test_filters_use_server_params_and_reset_page - Asse...
@@ -755,4 +911,4 @@ FAILED tests/test_ui.py::test_comment_posts_and_persists - AssertionError: Lo...
 FAILED tests/test_ui.py::test_create_resets_to_page_one_and_refreshes_totals
 FAILED tests/test_ui.py::test_list_error_shows_banner_and_retry_recovers - As...
 FAILED tests/test_ui.py::test_empty_state_only_for_successful_empty_result - ...
-18 failed, 6 passed in 79.38s (0:01:19)
+22 failed, 5 passed in 81.33s (0:01:21)

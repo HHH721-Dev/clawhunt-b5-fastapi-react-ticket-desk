@@ -1,0 +1,37 @@
+[verify] candidate: /tmp/cand-neg_ignored_fields/workspace
+
+> ticket-desk-frontend@1.0.0 build
+> vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.30 kB
+dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
+dist/assets/index-CSFhDhYG.js   151.40 kB │ gzip: 48.68 kB
+✓ built in 1.07s
+..........F................                                              [100%]
+=================================== FAILURES ===================================
+_________________ test_patch_title_description_assignee_subset _________________
+
+api = <httpx.Client object at 0x756c1b06b0>
+
+    def test_patch_title_description_assignee_subset(api):
+        before = api.get("/api/tickets/3").json()
+        first = api.patch(
+            "/api/tickets/3", json={"title": "  新标题  ", "version": before["version"]}
+        )
+        assert first.status_code == 200, first.text
+        after_title = first.json()
+>       assert after_title["title"] == "新标题"
+E       AssertionError: assert 'VPN 连接失败' == '新标题'
+E         
+E         - 新标题
+E         + VPN 连接失败
+
+tests/test_api_contract.py:331: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_api_contract.py::test_patch_title_description_assignee_subset
+1 failed, 26 passed in 33.16s

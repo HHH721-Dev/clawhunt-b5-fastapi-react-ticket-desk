@@ -4,6 +4,7 @@ Only `data-testid` hooks and visible text from TASK.md are used; no internal
 module, class or CSS class is referenced.
 """
 
+import time
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -107,26 +108,47 @@ def test_filters_use_server_params_and_reset_page(page, server):
 def test_search_is_debounced(page, server):
     open_home(page, server.base_url)
     list_requests = []
+    request_times = []
 
     def collect(request):
         if is_list_request(request):
             list_requests.append(request.url)
+            request_times.append(time.monotonic())
 
     page.on("request", collect)
     page.wait_for_timeout(500)
     list_requests.clear()
+    request_times.clear()
 
     page.locator('[data-testid="search-input"]').press_sequentially("vpn", delay=40)
+    last_key = time.monotonic()
     expect(page.locator('[data-testid="total-count"]')).to_have_text("共 1 条")
     page.wait_for_timeout(800)
     assert 1 <= len(list_requests) <= 2, list_requests
+    assert request_times, "no list request was observed"
+    assert request_times[0] - last_key >= 0.24, request_times[0] - last_key
     assert row_ids(page) == [3]
 
 
 def test_stale_response_does_not_overwrite_newer_query(page, delayed_server):
     open_home(page, delayed_server)
+    seen = []
+
+    def collect(request):
+        if is_list_request(request):
+            seen.append((time.monotonic(), request.url))
+
+    page.on("request", collect)
     # The proxy delays responses for q=打印 by ~0.9s while q=vpn returns fast.
     page.fill('[data-testid="search-input"]', "打印")
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and not any(
+        query_of(url).get("q") == ["打印"] for _, url in seen
+    ):
+        page.wait_for_timeout(20)
+    assert any(
+        query_of(url).get("q") == ["打印"] for _, url in seen
+    ), "the delayed q=打印 request was never issued"
     page.wait_for_timeout(450)
     page.fill('[data-testid="search-input"]', "vpn")
 

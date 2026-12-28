@@ -1,4 +1,4 @@
-[verify] candidate: /tmp/cand-neg-no-conflict/workspace
+[verify] candidate: /tmp/cand-neg_no_conflict/workspace
 
 > ticket-desk-frontend@1.0.0 build
 > vite build
@@ -12,11 +12,11 @@ dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CSFhDhYG.js   151.40 kB │ gzip: 48.68 kB
 ✓ built in 1.19s
-.......FF..........F....                                                 [100%]
+.........F.F..........F....                                              [100%]
 =================================== FAILURES ===================================
 _________________ test_patch_success_version_bump_and_conflict _________________
 
-api = <httpx.Client object at 0x78c30fa210>
+api = <httpx.Client object at 0x6fd64eb080>
 
     def test_patch_success_version_bump_and_conflict(api):
         before = api.get("/api/tickets/2").json()
@@ -40,15 +40,15 @@ api = <httpx.Client object at 0x78c30fa210>
     
         stale = api.patch("/api/tickets/2", json={"status": "open", "version": 2})
 >       assert stale.status_code == 409, stale.text
-E       AssertionError: {"id":2,"title":"办公区 Wi-Fi 频繁掉线","description":"会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。","status":"open","priority":"low","assignee":"李四","version":4,"created_at":"2026-11-22T10:05:00.000000Z","updated_at":"2026-12-28T10:39:55.571631Z"}
+E       AssertionError: {"id":2,"title":"办公区 Wi-Fi 频繁掉线","description":"会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。","status":"open","priority":"low","assignee":"李四","version":4,"created_at":"2026-11-22T10:05:00.000000Z","updated_at":"2026-12-28T11:40:37.391851Z"}
 E       assert 200 == 409
 E        +  where 200 = <Response [200 OK]>.status_code
 
-tests/test_api_contract.py:271: AssertionError
+tests/test_api_contract.py:307: AssertionError
 _____________________ test_concurrent_updates_same_version _____________________
 
-api = <httpx.Client object at 0x78c3104d70>
-server = <conftest.ServerProcess object at 0x78c3104b90>
+api = <httpx.Client object at 0x6fd64f67b0>
+server = <conftest.ServerProcess object at 0x6fd64d9c40>
 
     def test_concurrent_updates_same_version(api, server):
         created = api.post("/api/tickets", json={"title": "并发保存测试", "priority": "medium"})
@@ -70,14 +70,14 @@ server = <conftest.ServerProcess object at 0x78c3104b90>
 >       assert statuses.count(200) == 1, statuses
 E       AssertionError: [200, 200, 200, 200, 200, 200, ...]
 E       assert 8 == 1
-E        +  where 8 = <built-in method count of list object at 0x78c30d64c0>(200)
-E        +    where <built-in method count of list object at 0x78c30d64c0> = [200, 200, 200, 200, 200, 200, ...].count
+E        +  where 8 = <built-in method count of list object at 0x6fd64d0240>(200)
+E        +    where <built-in method count of list object at 0x6fd64d0240> = [200, 200, 200, 200, 200, 200, ...].count
 
-tests/test_api_contract.py:305: AssertionError
+tests/test_api_contract.py:414: AssertionError
 ___________ test_conflict_shows_banner_refreshes_and_retry_succeeds ____________
 
-page = <Page url='http://127.0.0.1:57447/'>
-server = <conftest.ServerProcess object at 0x78c30f9d30>
+page = <Page url='http://127.0.0.1:41367/'>
+server = <conftest.ServerProcess object at 0x6fd64da8a0>
 
     def test_conflict_shows_banner_refreshes_and_retry_succeeds(page, server):
         open_home(page, server.base_url)
@@ -99,12 +99,12 @@ server = <conftest.ServerProcess object at 0x78c30f9d30>
             page.click('[data-testid="save-ticket"]')
 >       assert info.value.status == 409
 E       AssertionError: assert 200 == 409
-E        +  where 200 = <Response url='http://127.0.0.1:57447/api/tickets/12' request=<Request url='http://127.0.0.1:57447/api/tickets/12' method='PATCH'>>.status
-E        +    where <Response url='http://127.0.0.1:57447/api/tickets/12' request=<Request url='http://127.0.0.1:57447/api/tickets/12' method='PATCH'>> = <playwright._impl._sync_base.EventInfo object at 0x78c30f82c0>.value
+E        +  where 200 = <Response url='http://127.0.0.1:41367/api/tickets/12' request=<Request url='http://127.0.0.1:41367/api/tickets/12' method='PATCH'>>.status
+E        +    where <Response url='http://127.0.0.1:41367/api/tickets/12' request=<Request url='http://127.0.0.1:41367/api/tickets/12' method='PATCH'>> = <playwright._impl._sync_base.EventInfo object at 0x6fd61c9070>.value
 
-tests/test_ui.py:217: AssertionError
+tests/test_ui.py:239: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_api_contract.py::test_patch_success_version_bump_and_conflict
 FAILED tests/test_api_contract.py::test_concurrent_updates_same_version - Ass...
 FAILED tests/test_ui.py::test_conflict_shows_banner_refreshes_and_retry_succeeds
-3 failed, 21 passed in 45.73s
+3 failed, 24 passed in 36.50s

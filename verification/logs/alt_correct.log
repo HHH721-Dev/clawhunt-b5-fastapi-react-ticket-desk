@@ -1,4 +1,4 @@
-[verify] candidate: /tmp/cand-alt/workspace
+[verify] candidate: /tmp/cand-alt_correct/workspace
 
 > ticket-desk-frontend@1.0.0 build
 > vite build
@@ -11,6 +11,6 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CacQtTUx.js   151.37 kB │ gzip: 48.64 kB
-✓ built in 1.51s
-........................                                                 [100%]
-24 passed in 33.08s
+✓ built in 1.39s
+...........................                                              [100%]
+27 passed in 35.15s

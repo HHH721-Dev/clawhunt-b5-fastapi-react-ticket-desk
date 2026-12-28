@@ -1,4 +1,4 @@
-[verify] candidate: /tmp/cand-neg-hardcoded-search/workspace
+[verify] candidate: /tmp/cand-neg_hardcoded_search/workspace
 
 > ticket-desk-frontend@1.0.0 build
 > vite build
@@ -11,12 +11,12 @@ computing gzip size...
 dist/index.html                   0.40 kB │ gzip:  0.30 kB
 dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
 dist/assets/index-CSFhDhYG.js   151.40 kB │ gzip: 48.68 kB
-✓ built in 1.72s
-...F........F...........                                                 [100%]
+✓ built in 1.08s
+...F...........F...........                                              [100%]
 =================================== FAILURES ===================================
 ________________ test_filters_apply_to_dynamically_created_data ________________
 
-api = <httpx.Client object at 0x7f9efe6d80>
+api = <httpx.Client object at 0x7f2c4c2e70>
 
     def test_filters_apply_to_dynamically_created_data(api):
         created = api.post(
@@ -39,7 +39,7 @@ E       assert 0 == 1
 tests/test_api_contract.py:144: AssertionError
 _______________ test_list_and_filter_stay_fast_with_many_tickets _______________
 
-server = <conftest.ServerProcess object at 0x7f9f030980>
+server = <conftest.ServerProcess object at 0x7f2d9d04d0>
 
     def test_list_and_filter_stay_fast_with_many_tickets(server):
         with httpx.Client(base_url=server.base_url, timeout=30) as client:
@@ -66,4 +66,4 @@ tests/test_api_extra.py:59: AssertionError
 =========================== short test summary info ============================
 FAILED tests/test_api_contract.py::test_filters_apply_to_dynamically_created_data
 FAILED tests/test_api_extra.py::test_list_and_filter_stay_fast_with_many_tickets
-2 failed, 22 passed in 35.48s
+2 failed, 25 passed in 32.50s

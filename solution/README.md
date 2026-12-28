@@ -1,6 +1,6 @@
 # 参考解
 
-`solution.patch` 是对 starter（`workspace/`）的标准 `git apply` 补丁，只修改 5 个文件，共 204 insertions / 48 deletions（提交 `6b5c85f`，diff 统计见下）。
+`solution.patch` 是对 starter（`workspace/`）的标准 `git apply` 补丁，只修改 5 个文件，共 241 insertions / 72 deletions（提交 `381c004`，diff 统计见下）。
 
 ## 应用
 
@@ -35,7 +35,7 @@ git archive main workspace | tar -x -C /tmp/ticket-desk-solution
 
 - 后端保证：列表过滤/分页/排序信封、创建、详情、评论、统计、乐观并发（同一 `version` 并发提交只有一个成功，其余 `409` 且带最新 `current`）、重启后数据持久化。
 - 前端保证：所有列表请求都带 1 起页码与 `page_size`；筛选/搜索走服务端参数；搜索防抖且旧响应不会覆盖新结果；错误显示错误条并可重试，只有成功的空结果才显示空态；冲突时提示、刷新并允许用新版本重试；更新与创建后列表/统计/页码保持一致。
-- 验证结果：`./verify.sh` 对应用补丁后的副本输出 **24 passed**，见 [`../VERIFICATION.md`](../VERIFICATION.md)。`variants/alt_correct.patch` 用完全不同的实现同样 24 项通过，说明测试检查的是行为而非参考解的内部写法。
+- 验证结果：`./verify.sh` 对应用补丁后的副本输出 **27 passed**，见 [`../VERIFICATION.md`](../VERIFICATION.md)。`variants/alt_correct.patch` 用完全不同的实现同样 27 项通过，说明测试检查的是行为而非参考解的内部写法。
 
 ## 不是唯一解
 
@@ -44,10 +44,10 @@ verifier 只依赖 `TASK.md` 的公开契约（HTTP、文案、`data-testid`、�
 ## 实测 diff 统计
 
 ```text
- workspace/backend/app/main.py       |   22 ++++-
- workspace/backend/app/models.py     |    1 +
+ workspace/backend/app/main.py       |   29 +++++--
+ workspace/backend/app/models.py     |   55 ++++++++-----
  workspace/backend/app/repository.py |   57 ++++++++++++-
  workspace/frontend/src/App.jsx      |  155 +++++++++++++++++++++++++++++-------
  workspace/frontend/src/api.js       |   17 ++--
- 5 files changed, 204 insertions(+), 48 deletions(-)
+ 5 files changed, 241 insertions(+), 72 deletions(-)
 ```
