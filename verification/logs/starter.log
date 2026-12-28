@@ -1,0 +1,758 @@
+[verify] candidate: /tmp/cand-starter
+
+> ticket-desk-frontend@1.0.0 build
+> vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.30 kB
+dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
+dist/assets/index-CXYz3gOw.js   150.01 kB │ gzip: 48.16 kB
+✓ built in 1.64s
+.FFFF..FF...FFFFFFFFFFFF                                                 [100%]
+=================================== FAILURES ===================================
+__________________________ test_pagination_and_bounds __________________________
+
+api = <httpx.Client object at 0x724188cc50>
+
+    def test_pagination_and_bounds(api):
+        page2 = get_tickets(api, page=2)
+        assert ids(page2["items"]) == [5, 4, 3, 2, 1]
+        assert page2["total"] == 15
+        assert page2["pages"] == 2
+    
+        page3 = get_tickets(api, page=3, page_size=5)
+        assert ids(page3["items"]) == [5, 4, 3, 2, 1]
+        assert page3["pages"] == 3
+    
+        big = get_tickets(api, page=99)
+        assert big["items"] == []
+        assert big["total"] == 15
+        assert big["page"] == 99
+        assert big["page_size"] == 10
+        assert big["pages"] == 2
+    
+        wide = get_tickets(api, page_size=50)
+        assert len(wide["items"]) == 15
+        assert wide["pages"] == 1
+    
+        for params in (
+            {"page": 0},
+            {"page": -1},
+            {"page_size": 0},
+            {"page_size": 51},
+            {"page": "abc"},
+            {"status": "done"},
+            {"priority": "urgent"},
+            {"sort": "newest"},
+        ):
+            response = api.get("/api/tickets", params=params)
+>           assert response.status_code == 422, f"{params} -> {response.status_code} {response.text}"
+E           AssertionError: {'sort': 'newest'} -> 200 {"items":[{"id":15,"title":"邮箱登录要求双因素认证","description":"登录公司邮箱后要求绑定双因素认证，不知道如何操作。","status":"in_progress","priority":"medium","assignee":"赵敏","version":1,"created_at":"2026-12-18T14:40:00.000000Z","updated_at":"2026-12-18T14:40:00.000000Z"},{"id":14,"title":"打印驱动安装请求","description":"新电脑需要安装 305 打印机驱动。","status":"open","priority":"low","assignee":"未分配","version":1,"created_at":"2026-12-17T15:10:00.000000Z","updated_at":"2026-12-17T15:10:00.000000Z"},{"id":13,"title":"考勤机数据不同步","description":"昨日考勤数据未同步到 HR 系统。","status":"resolved","priority":"low","assignee":"王五","version":1,"created_at":"2026-12-16T11:40:00.000000Z","updated_at":"2026-12-16T11:40:00.000000Z"},{"id":12,"title":"工单系统页面白屏","description":"打开工单系统列表页白屏，控制台报接口错误。","status":"in_progress","priority":"high","assignee":"张三","version":1,"created_at":"2026-12-15T09:05:00.000000Z","updated_at":"2026-12-15T09:05:00.000000Z"},{"id":11,"title":"共享盘空间不足","description":"财务共享盘剩余空间 2%，无法上传新凭证。","status":"open","priority":"high","assignee":"李四","version":1,"created_at":"2026-12-13T16:20:00.000000Z","updated_at":"2026-12-13T16:20:00.000000Z"},{"id":10,"title":"会议室预约冲突","description":"两个部门同时预约了 301 会议室，日历没有拦截。","status":"resolved","priority":"medium","assignee":"赵敏","version":1,"created_at":"2026-12-11T10:45:00.000000Z","updated_at":"2026-12-11T10:45:00.000000Z"},{"id":9,"title":"邮件附件下载失败","description":"网页邮箱下载附件时提示 403。","status":"in_progress","priority":"medium","assignee":"王五","version":1,"created_at":"2026-12-09T13:15:00.000000Z","updated_at":"2026-12-09T13:15:00.000000Z"},{"id":8,"title":"工时系统密码重置","description":"忘记工时系统密码，需要重置登录密码。","status":"open","priority":"medium","assignee":"未分配","version":1,"created_at":"2026-12-07T09:50:00.000000Z","updated_at":"2026-12-07T09:50:00.000000Z"},{"id":7,"title":"投影仪无信号","description":"大会议室投影仪接入笔记本后提示无信号。","status":"resolved","priority":"medium","assignee":"李四","version":1,"created_at":"2026-12-05T15:30:00.000000Z","updated_at":"2026-12-05T15:30:00.000000Z"},{"id":6,"title":"打印机墨盒余量告警","description":"二楼打印机提示墨盒余量不足，需要更换。","status":"resolved","priority":"low","assignee":"张三","version":1,"created_at":"2026-12-03T11:25:00.000000Z","updated_at":"2026-12-03T11:25:00.000000Z"}],"total":15,"page":1,"page_size":10,"pages":2}
+E           assert 200 == 422
+E            +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_api_contract.py:74: AssertionError
+___________________________ test_filters_and_search ____________________________
+
+api = <httpx.Client object at 0x72410a11f0>
+
+    def test_filters_and_search(api):
+        open_tickets = get_tickets(api, status="open")
+        assert open_tickets["total"] == 6
+        assert ids(open_tickets["items"]) == [14, 11, 8, 4, 3, 1]
+    
+        in_progress = get_tickets(api, status="in_progress")
+        assert ids(in_progress["items"]) == [15, 12, 9, 5, 2]
+    
+        resolved = get_tickets(api, status="resolved")
+        assert ids(resolved["items"]) == [13, 10, 7, 6]
+    
+        high = get_tickets(api, priority="high")
+        assert high["total"] == 6
+        assert ids(high["items"]) == [12, 11, 5, 3, 2, 1]
+    
+        unassigned = get_tickets(api, assignee="未分配")
+>       assert unassigned["total"] == 3
+E       assert 15 == 3
+
+tests/test_api_contract.py:93: AssertionError
+________________ test_filters_apply_to_dynamically_created_data ________________
+
+api = <httpx.Client object at 0x7240f69910>
+
+    def test_filters_apply_to_dynamically_created_data(api):
+        created = api.post(
+            "/api/tickets",
+            json={
+                "title": "动态检索 关键词甲乙丙",
+                "description": "仅用于验证检索与筛选",
+                "priority": "low",
+                "assignee": "周七",
+            },
+        )
+        assert created.status_code == 201
+        ticket = created.json()
+        ticket_id = ticket["id"]
+    
+        by_title = get_tickets(api, q="关键词甲乙丙")
+>       assert by_title["total"] == 1
+E       assert 16 == 1
+
+tests/test_api_contract.py:144: AssertionError
+______________________ test_sorting_priority_and_updated _______________________
+
+api = <httpx.Client object at 0x7240f4a8d0>
+
+    def test_sorting_priority_and_updated(api):
+        by_priority = get_tickets(api, sort="priority_desc", page_size=50)
+>       assert [item["priority"] for item in by_priority["items"]] == (
+            ["high"] * 6 + ["medium"] * 6 + ["low"] * 3
+        )
+E       AssertionError: assert ['medium', 'l...'medium', ...] == ['high', 'hig..., 'high', ...]
+E         
+E         At index 0 diff: 'medium' != 'high'
+E         Use -v to get more diff
+
+tests/test_api_contract.py:169: AssertionError
+_________________ test_patch_success_version_bump_and_conflict _________________
+
+api = <httpx.Client object at 0x7240fc33e0>
+
+    def test_patch_success_version_bump_and_conflict(api):
+        before = api.get("/api/tickets/2").json()
+        assert before["version"] == 1
+    
+        first = api.patch("/api/tickets/2", json={"status": "resolved", "version": 1})
+        assert first.status_code == 200, first.text
+        after = first.json()
+        assert after["version"] == 2
+        assert after["status"] == "resolved"
+        for key in ("title", "description", "priority", "assignee", "created_at"):
+            assert after[key] == before[key]
+        assert after["updated_at"] != before["updated_at"]
+    
+        second = api.patch("/api/tickets/2", json={"priority": "low", "version": 2})
+        assert second.status_code == 200
+        second_body = second.json()
+        assert second_body["version"] == 3
+        assert second_body["priority"] == "low"
+        assert second_body["status"] == "resolved"
+    
+        stale = api.patch("/api/tickets/2", json={"status": "open", "version": 2})
+>       assert stale.status_code == 409, stale.text
+E       AssertionError: {"id":2,"title":"办公区 Wi-Fi 频繁掉线","description":"会议室打印区附近 Wi-Fi 信号弱，视频会议会掉线。","status":"open","priority":"low","assignee":"李四","version":4,"created_at":"2026-11-22T10:05:00.000000Z","updated_at":"2026-12-28T10:42:54.828768Z"}
+E       assert 200 == 409
+E        +  where 200 = <Response [200 OK]>.status_code
+
+tests/test_api_contract.py:271: AssertionError
+_____________________ test_concurrent_updates_same_version _____________________
+
+api = <httpx.Client object at 0x7240fa3c20>
+server = <conftest.ServerProcess object at 0x7240fd43e0>
+
+    def test_concurrent_updates_same_version(api, server):
+        created = api.post("/api/tickets", json={"title": "并发保存测试", "priority": "medium"})
+        assert created.status_code == 201
+        ticket_id = created.json()["id"]
+        url = f"{server.base_url}/api/tickets/{ticket_id}"
+    
+        def send_patch(index):
+            payload = {
+                "status": ["resolved", "in_progress"][index % 2],
+                "version": 1,
+            }
+            with httpx.Client(timeout=20) as client:
+                return client.patch(url, json=payload).status_code
+    
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            statuses = list(pool.map(send_patch, range(8)))
+    
+>       assert statuses.count(200) == 1, statuses
+E       AssertionError: [200, 200, 200, 200, 200, 200, ...]
+E       assert 8 == 1
+E        +  where 8 = <built-in method count of list object at 0x7240e835c0>(200)
+E        +    where <built-in method count of list object at 0x7240e835c0> = [200, 200, 200, 200, 200, 200, ...].count
+
+tests/test_api_contract.py:305: AssertionError
+_______________ test_list_and_filter_stay_fast_with_many_tickets _______________
+
+server = <conftest.ServerProcess object at 0x7240f48c50>
+
+    def test_list_and_filter_stay_fast_with_many_tickets(server):
+        with httpx.Client(base_url=server.base_url, timeout=30) as client:
+            for index in range(200):
+                response = client.post(
+                    "/api/tickets",
+                    json={"title": f"压测工单 {index:03d}", "priority": "medium"},
+                )
+                assert response.status_code == 201
+    
+            timings = []
+            for _ in range(10):
+                started = time.perf_counter()
+                response = client.get(
+                    "/api/tickets",
+                    params={"q": "压测工单 199", "page": 1, "page_size": 20},
+                )
+                timings.append(time.perf_counter() - started)
+                assert response.status_code == 200
+>               assert response.json()["total"] == 1
+E               assert 215 == 1
+
+tests/test_api_extra.py:59: AssertionError
+_____________________________ test_initial_render ______________________________
+
+page = <Page url='http://127.0.0.1:58221/'>
+server = <conftest.ServerProcess object at 0x7240fa9520>
+
+    def test_initial_render(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:58221/'>, base_url = 'http://127.0.0.1:58221'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+________________ test_filters_use_server_params_and_reset_page _________________
+
+page = <Page url='http://127.0.0.1:46545/'>
+server = <conftest.ServerProcess object at 0x7240fbf710>
+
+    def test_filters_use_server_params_and_reset_page(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:46545/'>, base_url = 'http://127.0.0.1:46545'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+___________________________ test_search_is_debounced ___________________________
+
+page = <Page url='http://127.0.0.1:42829/'>
+server = <conftest.ServerProcess object at 0x72410a0920>
+
+    def test_search_is_debounced(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:108: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:42829/'>, base_url = 'http://127.0.0.1:42829'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+______________ test_stale_response_does_not_overwrite_newer_query ______________
+
+page = <Page url='http://127.0.0.1:39193/'>
+delayed_server = 'http://127.0.0.1:39193'
+
+    def test_stale_response_does_not_overwrite_newer_query(page, delayed_server):
+>       open_home(page, delayed_server)
+
+tests/test_ui.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:39193/'>, base_url = 'http://127.0.0.1:39193'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+__________________ test_pagination_uses_one_based_page_param ___________________
+
+page = <Page url='http://127.0.0.1:34627/'>
+server = <conftest.ServerProcess object at 0x7240f2e720>
+
+    def test_pagination_uses_one_based_page_param(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:146: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:34627/'>, base_url = 'http://127.0.0.1:34627'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+_____________ test_detail_save_updates_row_and_stats_and_persists ______________
+
+page = <Page url='http://127.0.0.1:57705/'>
+server = <conftest.ServerProcess object at 0x7240fbf380>
+
+    def test_detail_save_updates_row_and_stats_and_persists(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:170: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:57705/'>, base_url = 'http://127.0.0.1:57705'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+___________ test_conflict_shows_banner_refreshes_and_retry_succeeds ____________
+
+page = <Page url='http://127.0.0.1:57891/'>
+server = <conftest.ServerProcess object at 0x7240f3c0b0>
+
+    def test_conflict_shows_banner_refreshes_and_retry_succeeds(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:200: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:57891/'>, base_url = 'http://127.0.0.1:57891'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+_______________________ test_comment_posts_and_persists ________________________
+
+page = <Page url='http://127.0.0.1:40581/'>
+server = <conftest.ServerProcess object at 0x7240f2a300>
+
+    def test_comment_posts_and_persists(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:246: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:40581/'>, base_url = 'http://127.0.0.1:40581'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+_____________ test_create_resets_to_page_one_and_refreshes_totals ______________
+
+page = <Page url='http://127.0.0.1:45785/'>
+server = <conftest.ServerProcess object at 0x7240f2fce0>
+
+    def test_create_resets_to_page_one_and_refreshes_totals(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:279: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:45785/'>, base_url = 'http://127.0.0.1:45785'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+_______________ test_list_error_shows_banner_and_retry_recovers ________________
+
+page = <Page url='http://127.0.0.1:48549/'>
+server = <conftest.ServerProcess object at 0x72410a0a10>
+
+    def test_list_error_shows_banner_and_retry_recovers(page, server):
+        state = {"fail": True}
+    
+        def handler(route):
+            request = route.request
+            if state["fail"] and is_list_request(request):
+                route.abort()
+            else:
+                route.continue_()
+    
+        page.route("**/api/**", handler)
+        page.goto(server.base_url + "/")
+    
+        banner = page.locator('[data-testid="error-banner"]')
+>       expect(banner).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"error-banner\"]") with timeout 5000ms
+E         - waiting for locator("[data-testid=\"error-banner\"]")
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:321: AssertionError
+______________ test_empty_state_only_for_successful_empty_result _______________
+
+page = <Page url='http://127.0.0.1:45775/'>
+server = <conftest.ServerProcess object at 0x7240fb65a0>
+
+    def test_empty_state_only_for_successful_empty_result(page, server):
+>       open_home(page, server.base_url)
+
+tests/test_ui.py:335: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+page = <Page url='http://127.0.0.1:45775/'>, base_url = 'http://127.0.0.1:45775'
+
+    def open_home(page, base_url: str):
+        page.goto(base_url + "/")
+>       expect(rows(page).first).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" locator("[data-testid=\"ticket-row\"]").first with timeout 5000ms
+E         - waiting for locator("[data-testid=\"ticket-row\"]").first
+E       
+E       Aria snapshot:
+E       - banner:
+E         - heading "客服工单工作台" [level=1]
+E         - paragraph: 内部 IT 服务台 · 接口联调演示项目
+E         - button "新建工单"
+E       - text: 待处理 6 处理中 5 已解决 4
+E       - textbox "搜索标题或描述"
+E       - combobox:
+E         - option "全部状态" [selected]
+E         - option "待处理"
+E         - option "处理中"
+E         - option "已解决"
+E       - combobox:
+E         - option "全部优先级" [selected]
+E         - option "高"
+E         - option "中"
+E         - option "低"
+E       - text: 共 0 条
+E       - main:
+E         - text: 暂无工单
+E         - button "上一页" [disabled]
+E         - text: 第 1 / 1 页
+E         - button "下一页" [disabled]
+
+tests/test_ui.py:35: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_api_contract.py::test_pagination_and_bounds - AssertionErro...
+FAILED tests/test_api_contract.py::test_filters_and_search - assert 15 == 3
+FAILED tests/test_api_contract.py::test_filters_apply_to_dynamically_created_data
+FAILED tests/test_api_contract.py::test_sorting_priority_and_updated - Assert...
+FAILED tests/test_api_contract.py::test_patch_success_version_bump_and_conflict
+FAILED tests/test_api_contract.py::test_concurrent_updates_same_version - Ass...
+FAILED tests/test_api_extra.py::test_list_and_filter_stay_fast_with_many_tickets
+FAILED tests/test_ui.py::test_initial_render - AssertionError: Locator expect...
+FAILED tests/test_ui.py::test_filters_use_server_params_and_reset_page - Asse...
+FAILED tests/test_ui.py::test_search_is_debounced - AssertionError: Locator e...
+FAILED tests/test_ui.py::test_stale_response_does_not_overwrite_newer_query
+FAILED tests/test_ui.py::test_pagination_uses_one_based_page_param - Assertio...
+FAILED tests/test_ui.py::test_detail_save_updates_row_and_stats_and_persists
+FAILED tests/test_ui.py::test_conflict_shows_banner_refreshes_and_retry_succeeds
+FAILED tests/test_ui.py::test_comment_posts_and_persists - AssertionError: Lo...
+FAILED tests/test_ui.py::test_create_resets_to_page_one_and_refreshes_totals
+FAILED tests/test_ui.py::test_list_error_shows_banner_and_retry_recovers - As...
+FAILED tests/test_ui.py::test_empty_state_only_for_successful_empty_result - ...
+18 failed, 6 passed in 79.38s (0:01:19)

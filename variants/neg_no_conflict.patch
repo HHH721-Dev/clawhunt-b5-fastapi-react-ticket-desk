@@ -1,0 +1,504 @@
+diff --git a/workspace/backend/app/main.py b/workspace/backend/app/main.py
+index 8e26ca6..cee169f 100644
+--- a/workspace/backend/app/main.py
++++ b/workspace/backend/app/main.py
+@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
+ from pathlib import Path
+ 
+ from fastapi import FastAPI, HTTPException, Query
+-from fastapi.responses import FileResponse
++from fastapi.responses import FileResponse, JSONResponse
+ from fastapi.staticfiles import StaticFiles
+ 
+ from . import repository
+@@ -13,6 +13,7 @@ from .models import (
+     CommentListOut,
+     CommentOut,
+     Priority,
++    Sort,
+     StatsOut,
+     Status,
+     TicketCreate,
+@@ -43,11 +44,20 @@ def health():
+ def list_tickets(
+     status: Status | None = None,
+     priority: Priority | None = None,
++    assignee: str | None = None,
++    q: str | None = None,
++    sort: Sort = "created_desc",
+     page: int = Query(1, ge=1),
+     page_size: int = Query(10, ge=1, le=50),
+ ):
+     items, total, pages = repository.list_tickets(
+-        status=status, priority=priority, page=page, page_size=page_size
++        status=status,
++        priority=priority,
++        assignee=assignee,
++        q=q,
++        page=page,
++        page_size=page_size,
++        sort=sort,
+     )
+     return TicketListOut(
+         items=items, total=total, page=page, page_size=page_size, pages=pages
+@@ -69,7 +79,13 @@ def get_ticket(ticket_id: int):
+ 
+ @app.patch("/api/tickets/{ticket_id}", response_model=TicketOut)
+ def update_ticket(ticket_id: int, payload: TicketUpdate):
+-    ticket = repository.update_ticket(ticket_id, payload)
++    try:
++        ticket = repository.update_ticket(ticket_id, payload)
++    except repository.VersionConflict as exc:
++        return JSONResponse(
++            status_code=409,
++            content={"detail": "version conflict", "current": exc.current},
++        )
+     if ticket is None:
+         raise HTTPException(status_code=404, detail="ticket not found")
+     return ticket
+diff --git a/workspace/backend/app/models.py b/workspace/backend/app/models.py
+index 678d46d..60ef609 100644
+--- a/workspace/backend/app/models.py
++++ b/workspace/backend/app/models.py
+@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field, field_validator
+ 
+ Status = Literal["open", "in_progress", "resolved"]
+ Priority = Literal["low", "medium", "high"]
++Sort = Literal["created_desc", "priority_desc", "updated_desc"]
+ 
+ 
+ class TicketOut(BaseModel):
+diff --git a/workspace/backend/app/repository.py b/workspace/backend/app/repository.py
+index 398a5aa..0462d5d 100644
+--- a/workspace/backend/app/repository.py
++++ b/workspace/backend/app/repository.py
+@@ -3,12 +3,40 @@ import math
+ from .db import get_conn, now_iso
+ from .models import CommentCreate, TicketCreate, TicketUpdate
+ 
++SORT_CLAUSES = {
++    "created_desc": "created_at DESC, id DESC",
++    "priority_desc": (
++        "CASE priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END ASC, "
++        "created_at DESC, id DESC"
++    ),
++    "updated_desc": "updated_at DESC, id DESC",
++}
++
++
++class VersionConflict(Exception):
++    def __init__(self, current: dict):
++        super().__init__("version conflict")
++        self.current = current
++
+ 
+ def _ticket_dict(row) -> dict:
+     return dict(row)
+ 
+ 
+-def list_tickets(*, status=None, priority=None, page=1, page_size=10):
++def _escape_like(value: str) -> str:
++    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
++
++
++def list_tickets(
++    *,
++    status=None,
++    priority=None,
++    assignee=None,
++    q=None,
++    page=1,
++    page_size=10,
++    sort="created_desc",
++):
+     where = []
+     params: list = []
+     if status:
+@@ -17,12 +45,21 @@ def list_tickets(*, status=None, priority=None, page=1, page_size=10):
+     if priority:
+         where.append("priority = ?")
+         params.append(priority)
++    if assignee:
++        where.append("assignee = ?")
++        params.append(assignee)
++    term = (q or "").strip()
++    if term:
++        pattern = f"%{_escape_like(term)}%"
++        where.append("(title LIKE ? ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
++        params.extend([pattern, pattern])
+     clause = (" WHERE " + " AND ".join(where)) if where else ""
++    order = SORT_CLAUSES.get(sort, SORT_CLAUSES["created_desc"])
+     conn = get_conn()
+     try:
+         total = conn.execute(f"SELECT COUNT(*) FROM tickets{clause}", params).fetchone()[0]
+         rows = conn.execute(
+-            f"SELECT * FROM tickets{clause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
++            f"SELECT * FROM tickets{clause} ORDER BY {order} LIMIT ? OFFSET ?",
+             params + [page_size, (page - 1) * page_size],
+         ).fetchall()
+     finally:
+@@ -68,11 +105,13 @@ def create_ticket(payload: TicketCreate) -> dict:
+ def update_ticket(ticket_id: int, payload: TicketUpdate):
+     conn = get_conn()
+     try:
++        conn.execute("BEGIN IMMEDIATE")
+         row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+         if row is None:
++            conn.rollback()
+             return None
+         data = dict(row)
+-        updates = payload.model_dump(exclude_unset=True)
++        updates = payload.model_dump(exclude_unset=True, exclude={"version"})
+         for key in ("title", "description", "status", "priority", "assignee"):
+             if key in updates and updates[key] is not None:
+                 data[key] = updates[key]
+diff --git a/workspace/frontend/src/App.jsx b/workspace/frontend/src/App.jsx
+index 7d5b4ce..8ea4caa 100644
+--- a/workspace/frontend/src/App.jsx
++++ b/workspace/frontend/src/App.jsx
+@@ -11,6 +11,7 @@ import {
+ } from './api.js'
+ 
+ const PAGE_SIZE = 10
++const SEARCH_DEBOUNCE_MS = 300
+ const STATUS_LABEL = { open: '待处理', in_progress: '处理中', resolved: '已解决' }
+ const PRIORITY_LABEL = { low: '低', medium: '中', high: '高' }
+ 
+@@ -18,21 +19,28 @@ export default function App() {
+   const [tickets, setTickets] = useState([])
+   const [total, setTotal] = useState(0)
+   const [pages, setPages] = useState(0)
+-  const [pageIndex, setPageIndex] = useState(0)
++  const [page, setPage] = useState(1)
+   const [status, setStatus] = useState('')
+   const [priority, setPriority] = useState('')
+   const [search, setSearch] = useState('')
++  const [debouncedSearch, setDebouncedSearch] = useState('')
+   const [stats, setStats] = useState(null)
++  const [loading, setLoading] = useState(true)
++  const [error, setError] = useState(null)
++  const [reloadTick, setReloadTick] = useState(0)
+ 
+   const [detail, setDetail] = useState(null)
+   const [comments, setComments] = useState([])
+   const [commentAuthor, setCommentAuthor] = useState('')
+   const [commentBody, setCommentBody] = useState('')
++  const [conflict, setConflict] = useState(null)
++  const [actionError, setActionError] = useState(null)
+ 
+   const [showCreate, setShowCreate] = useState(false)
+   const [newTitle, setNewTitle] = useState('')
+   const [newDescription, setNewDescription] = useState('')
+   const [newPriority, setNewPriority] = useState('medium')
++  const [formError, setFormError] = useState(null)
+ 
+   useEffect(() => {
+     fetchStats()
+@@ -41,26 +49,66 @@ export default function App() {
+   }, [])
+ 
+   useEffect(() => {
+-    let cancelled = false
+-    fetchTickets({ status, priority, search, pageIndex, pageSize: PAGE_SIZE })
++    const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS)
++    return () => clearTimeout(timer)
++  }, [search])
++
++  useEffect(() => {
++    const controller = new AbortController()
++    let alive = true
++    setLoading(true)
++    fetchTickets({
++      status,
++      priority,
++      q: debouncedSearch,
++      page,
++      pageSize: PAGE_SIZE,
++      sort: 'created_desc',
++      signal: controller.signal,
++    })
+       .then((data) => {
+-        if (cancelled) return
+-        setTickets(data.tickets || [])
++        if (!alive) return
++        setTickets(data.items || [])
+         setTotal(data.total || 0)
+         setPages(data.pages || 0)
++        setError(null)
++        setLoading(false)
+       })
+-      .catch(() => {
+-        if (cancelled) return
+-        setTickets([])
+-        setTotal(0)
+-        setPages(0)
++      .catch((err) => {
++        if (!alive || err.name === 'AbortError') return
++        setError(err.message || '请求失败')
++        setLoading(false)
+       })
+     return () => {
+-      cancelled = true
++      alive = false
++      controller.abort()
+     }
+-  }, [status, priority, search, pageIndex])
++  }, [status, priority, debouncedSearch, page, reloadTick])
++
++  function refreshStats() {
++    fetchStats()
++      .then(setStats)
++      .catch(() => {})
++  }
++
++  function changeStatusFilter(value) {
++    setStatus(value)
++    setPage(1)
++  }
++
++  function changePriorityFilter(value) {
++    setPriority(value)
++    setPage(1)
++  }
++
++  function changeSearch(value) {
++    setSearch(value)
++    setPage(1)
++  }
+ 
+   async function openTicket(row) {
++    setConflict(null)
++    setActionError(null)
+     try {
+       const [ticket, commentList] = await Promise.all([
+         fetchTicket(row.id),
+@@ -69,41 +117,55 @@ export default function App() {
+       setDetail(ticket)
+       setComments(commentList.items || [])
+     } catch (err) {
+-      setDetail(row)
+-      setComments([])
++      setActionError(err.message || '加载详情失败')
+     }
+   }
+ 
+   async function handleSave() {
+     if (!detail) return
++    setActionError(null)
+     try {
+       const updated = await updateTicket(detail.id, {
+         status: detail.status,
+         priority: detail.priority,
++        version: detail.version,
+       })
+       setDetail(updated)
++      setConflict(null)
+       setTickets((rows) => rows.map((row) => (row.id === updated.id ? updated : row)))
+-      fetchStats()
+-        .then(setStats)
+-        .catch(() => {})
++      refreshStats()
+     } catch (err) {
+-      // 老版本前端：保存失败被吞掉
++      if (err.status === 409 && err.body && err.body.current) {
++        const current = err.body.current
++        setDetail(current)
++        setConflict('版本冲突：工单已被其他人修改，已刷新为最新内容。')
++        setTickets((rows) => rows.map((row) => (row.id === current.id ? current : row)))
++        refreshStats()
++      } else {
++        setActionError(err.message || '保存失败')
++      }
+     }
+   }
+ 
+   async function handleAddComment() {
+     if (!detail) return
++    setActionError(null)
+     try {
+-      await addComment(detail.id, { author: commentAuthor, text: commentBody })
++      const created = await addComment(detail.id, {
++        author: commentAuthor,
++        body: commentBody,
++      })
++      setComments((list) => [...list, created])
+       setCommentAuthor('')
+       setCommentBody('')
+     } catch (err) {
+-      // 老版本前端：评论失败被吞掉
++      setActionError(err.message || '评论失败')
+     }
+   }
+ 
+   async function handleCreate(event) {
+     event.preventDefault()
++    setFormError(null)
+     try {
+       await createTicket({
+         title: newTitle,
+@@ -114,8 +176,11 @@ export default function App() {
+       setNewTitle('')
+       setNewDescription('')
+       setNewPriority('medium')
++      setPage(1)
++      setReloadTick((value) => value + 1)
++      refreshStats()
+     } catch (err) {
+-      // 老版本前端：创建失败被吞掉
++      setFormError(err.message || '创建失败')
+     }
+   }
+ 
+@@ -156,12 +221,12 @@ export default function App() {
+           data-testid="search-input"
+           placeholder="搜索标题或描述"
+           value={search}
+-          onChange={(event) => setSearch(event.target.value)}
++          onChange={(event) => changeSearch(event.target.value)}
+         />
+         <select
+           data-testid="status-filter"
+           value={status}
+-          onChange={(event) => setStatus(event.target.value)}
++          onChange={(event) => changeStatusFilter(event.target.value)}
+         >
+           <option value="">全部状态</option>
+           <option value="open">待处理</option>
+@@ -171,7 +236,7 @@ export default function App() {
+         <select
+           data-testid="priority-filter"
+           value={priority}
+-          onChange={(event) => setPriority(event.target.value)}
++          onChange={(event) => changePriorityFilter(event.target.value)}
+         >
+           <option value="">全部优先级</option>
+           <option value="high">高</option>
+@@ -184,6 +249,19 @@ export default function App() {
+       </section>
+ 
+       <main className="list-wrap">
++        {error && (
++          <div className="error-banner" data-testid="error-banner">
++            加载失败：{error}
++            <button
++              type="button"
++              data-testid="retry-button"
++              onClick={() => setReloadTick((value) => value + 1)}
++            >
++              重试
++            </button>
++          </div>
++        )}
++
+         <div data-testid="ticket-list" className="ticket-list">
+           {tickets.map((ticket) => (
+             <button
+@@ -210,9 +288,9 @@ export default function App() {
+           ))}
+         </div>
+ 
+-        {tickets.length === 0 && (
++        {!loading && !error && total === 0 && (
+           <div data-testid="empty-state" className="empty">
+-            暂无工单
++            没有匹配的工单
+           </div>
+         )}
+ 
+@@ -220,19 +298,19 @@ export default function App() {
+           <button
+             type="button"
+             data-testid="prev-page"
+-            disabled={pageIndex <= 0}
+-            onClick={() => setPageIndex((value) => Math.max(0, value - 1))}
++            disabled={page <= 1}
++            onClick={() => setPage((value) => Math.max(1, value - 1))}
+           >
+             上一页
+           </button>
+           <span data-testid="page-info">
+-            第 {pageIndex + 1} / {Math.max(pages, 1)} 页
++            第 {page} / {Math.max(pages, 1)} 页
+           </span>
+           <button
+             type="button"
+             data-testid="next-page"
+-            disabled={pageIndex + 1 >= pages}
+-            onClick={() => setPageIndex((value) => value + 1)}
++            disabled={page >= Math.max(pages, 1)}
++            onClick={() => setPage((value) => value + 1)}
+           >
+             下一页
+           </button>
+@@ -252,6 +330,16 @@ export default function App() {
+             onClick={(event) => event.stopPropagation()}
+           >
+             <h2 data-testid="detail-title">{detail.title}</h2>
++            {conflict && (
++              <div className="conflict-banner" data-testid="conflict-banner">
++                {conflict}
++              </div>
++            )}
++            {actionError && (
++              <div className="error-banner" data-testid="detail-error">
++                {actionError}
++              </div>
++            )}
+             <p data-testid="detail-description">{detail.description}</p>
+             <label>
+               状态
+@@ -336,6 +424,11 @@ export default function App() {
+               <option value="medium">中</option>
+               <option value="high">高</option>
+             </select>
++            {formError && (
++              <div className="error-banner" data-testid="form-error">
++                {formError}
++              </div>
++            )}
+             <button type="submit" className="primary" data-testid="submit-ticket">
+               创建
+             </button>
+diff --git a/workspace/frontend/src/api.js b/workspace/frontend/src/api.js
+index e9240c9..4f50a12 100644
+--- a/workspace/frontend/src/api.js
++++ b/workspace/frontend/src/api.js
+@@ -17,14 +17,15 @@ async function request(path, options = {}) {
+ }
+ 
+ export function fetchTickets(params) {
+-  // 老版本前端留下的写法：参数名和页码都和后端对不上
+   const qs = new URLSearchParams()
+-  if (params.status) qs.set('status_filter', params.status)
+-  if (params.priority) qs.set('priority_filter', params.priority)
+-  if (params.search) qs.set('keyword', params.search)
+-  qs.set('page', String(params.pageIndex))
++  if (params.status) qs.set('status', params.status)
++  if (params.priority) qs.set('priority', params.priority)
++  if (params.assignee) qs.set('assignee', params.assignee)
++  if (params.q) qs.set('q', params.q)
++  qs.set('page', String(params.page || 1))
+   qs.set('page_size', String(params.pageSize))
+-  return request(`/tickets?${qs.toString()}`)
++  if (params.sort) qs.set('sort', params.sort)
++  return request(`/tickets?${qs.toString()}`, { signal: params.signal })
+ }
+ 
+ export function fetchStats() {
+@@ -40,8 +41,7 @@ export function createTicket(payload) {
+ }
+ 
+ export function updateTicket(id, payload) {
+-  // 老版本前端：PUT + 不带 version
+-  return request(`/tickets/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
++  return request(`/tickets/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+ }
+ 
+ export function fetchComments(id) {
+@@ -49,6 +49,5 @@ export function fetchComments(id) {
+ }
+ 
+ export function addComment(id, payload) {
+-  // 老版本前端：提交字段叫 text，后端要的是 body
+   return request(`/tickets/${id}/comments`, { method: 'POST', body: JSON.stringify(payload) })
+ }

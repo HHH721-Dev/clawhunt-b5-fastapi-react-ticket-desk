@@ -1,0 +1,77 @@
+[verify] candidate: /tmp/cand-neg-no-debounce-race/workspace
+
+> ticket-desk-frontend@1.0.0 build
+> vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.30 kB
+dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
+dist/assets/index-Ddt9RS81.js   151.17 kB │ gzip: 48.60 kB
+✓ built in 1.82s
+...............FF.......                                                 [100%]
+=================================== FAILURES ===================================
+___________________________ test_search_is_debounced ___________________________
+
+page = <Page url='http://127.0.0.1:60837/'>
+server = <conftest.ServerProcess object at 0x7c9ebc5f40>
+
+    def test_search_is_debounced(page, server):
+        open_home(page, server.base_url)
+        list_requests = []
+    
+        def collect(request):
+            if is_list_request(request):
+                list_requests.append(request.url)
+    
+        page.on("request", collect)
+        page.wait_for_timeout(500)
+        list_requests.clear()
+    
+        page.locator('[data-testid="search-input"]').press_sequentially("vpn", delay=40)
+        expect(page.locator('[data-testid="total-count"]')).to_have_text("共 1 条")
+        page.wait_for_timeout(800)
+>       assert 1 <= len(list_requests) <= 2, list_requests
+E       AssertionError: ['http://127.0.0.1:60837/api/tickets?q=v&page=1&page_size=10&sort=created_desc', 'http://127.0.0.1:60837/api/tickets?q...ge=1&page_size=10&sort=created_desc', 'http://127.0.0.1:60837/api/tickets?q=vpn&page=1&page_size=10&sort=created_desc']
+E       assert 3 <= 2
+E        +  where 3 = len(['http://127.0.0.1:60837/api/tickets?q=v&page=1&page_size=10&sort=created_desc', 'http://127.0.0.1:60837/api/tickets?q...ge=1&page_size=10&sort=created_desc', 'http://127.0.0.1:60837/api/tickets?q=vpn&page=1&page_size=10&sort=created_desc'])
+
+tests/test_ui.py:122: AssertionError
+______________ test_stale_response_does_not_overwrite_newer_query ______________
+
+page = <Page url='http://127.0.0.1:37175/'>
+delayed_server = 'http://127.0.0.1:37175'
+
+    def test_stale_response_does_not_overwrite_newer_query(page, delayed_server):
+        open_home(page, delayed_server)
+        # The proxy delays responses for q=打印 by ~0.9s while q=vpn returns fast.
+        page.fill('[data-testid="search-input"]', "打印")
+        page.wait_for_timeout(450)
+        page.fill('[data-testid="search-input"]', "vpn")
+    
+        expect(page.locator('[data-testid="total-count"]')).to_have_text("共 1 条")
+        expect(rows(page)).to_have_count(1)
+        assert row_ids(page) == [3]
+        expect(row(page, 3)).to_contain_text("VPN")
+    
+        page.wait_for_timeout(1400)
+>       expect(page.locator('[data-testid="total-count"]')).to_have_text("共 1 条")
+E       AssertionError: Locator expected to have text '共 1 条'
+E       Actual value: 共 4 条 
+E       Call log:
+E         - Expect "to_have_text" locator("[data-testid=\"total-count\"]") with timeout 5000ms
+E         - waiting for locator("[data-testid=\"total-count\"]")
+E           14 × locator resolved to <span class="total-count" data-testid="total-count">共 4 条</span>
+E              - unexpected value "共 4 条"
+E       
+E       Aria snapshot:
+E       - text: 共 4 条
+
+tests/test_ui.py:139: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ui.py::test_search_is_debounced - AssertionError: ['http://...
+FAILED tests/test_ui.py::test_stale_response_does_not_overwrite_newer_query
+2 failed, 22 passed in 40.17s

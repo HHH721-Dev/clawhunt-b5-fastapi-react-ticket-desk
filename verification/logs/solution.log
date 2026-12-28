@@ -1,0 +1,16 @@
+[verify] candidate: /tmp/cand-solution/workspace
+
+> ticket-desk-frontend@1.0.0 build
+> vite build
+
+vite v5.4.11 building for production...
+transforming...
+✓ 32 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.40 kB │ gzip:  0.30 kB
+dist/assets/index-WwIrXHEY.css    2.97 kB │ gzip:  1.06 kB
+dist/assets/index-CSFhDhYG.js   151.40 kB │ gzip: 48.68 kB
+✓ built in 1.72s
+........................                                                 [100%]
+24 passed in 36.33s
